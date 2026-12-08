@@ -1,0 +1,82 @@
+{
+    "name": "configuration-migration-manager",
+    "version": "0.1.0",
+    "displayName": "Configuration Migration Manager",
+    "description": "Move configuration data between Dataverse environments: create a schema, export the data it describes, and import it into another environment after a preview. Compatible with the Configuration Migration tool's files.",
+    "main": "index.html",
+    "author": "AIDEVME Zsolt Zombik",
+    "keywords": [
+        "powerplatform",
+        "dataverse",
+        "toolbox",
+        "pptb",
+        "configuration-migration",
+        "data-migration",
+        "schema",
+        "react",
+        "fluentui"
+    ],
+    "license": "GPL-2.0",
+    "icon": "icon/configuration-migration-manager-icon.svg",
+    "contributors": [
+        {
+            "name": "Zsolt Zombik"
+        }
+    ],
+    "configurations": {
+        "repository": "https://github.com/aidevme/PPTB-Tools",
+        "readmeUrl": "https://raw.githubusercontent.com/aidevme/PPTB-Tools/main/tools/configuration-migration-manager/README.md"
+    },
+    "features": {
+        "connections": {
+            "min": 1,
+            "max": 2
+        },
+        "minAPI": "1.2.7",
+        "enabledForPowerPlatformAPI": false
+    },
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/aidevme/PPTB-Tools.git",
+        "directory": "tools/configuration-migration-manager"
+    },
+    "engines": {
+        "node": ">=18.0.0"
+    },
+    "scripts": {
+        "build": "tsc && vite build",
+        "dev": "vite",
+        "preview": "vite preview",
+        "watch": "vite build --watch",
+        "test": "vitest run --passWithNoTests",
+        "test:watch": "vitest",
+        "lint:tsdoc": "eslint src",
+        "validate": "pptb-validate",
+        "finalize-package": "npm shrinkwrap"
+    },
+    "dependencies": {
+        "@fluentui/react-components": "^9.74.4",
+        "@fluentui/react-icons": "^2.0.334",
+        "@fluentui/react-motion-components-preview": "^0.15.11",
+        "fflate": "^0.8.4",
+        "react": "^18.3.1",
+        "react-dom": "^18.3.1"
+    },
+    "devDependencies": {
+        "@pptb/types": "^1.2.7",
+        "@types/node": "^24.19.2",
+        "@types/react": "^18.3.12",
+        "@types/react-dom": "^18.3.1",
+        "@typescript-eslint/parser": "^8.71.2",
+        "@vitejs/plugin-react": "^4.3.4",
+        "eslint": "^10.13.0",
+        "eslint-plugin-tsdoc": "^0.5.4",
+        "typescript": "^5.6.3",
+        "vite": "^7.1.11",
+        "vitest": "^5.0.4"
+    },
+    "files": [
+        "dist",
+        "npm-shrinkwrap.json"
+    ]
+}
