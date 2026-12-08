@@ -26,12 +26,12 @@ The functional design is in [FUNCTIONAL-DESIGN.md](FUNCTIONAL-DESIGN.md).
   (China)" rather than "中文(中国)"), from their culture code.
 - **Content snippet list, Records view (default):** one row per `mspp_contentsnippet` record with Name, Website,
   Content Snippet Language, Type, Value and Created On, like the Power Pages Management app. Every column sorts; the name opens
-  the record's edit form and the language filters the list to that language. Search, type, language and inactive
+  the record's edit form, the website opens the site in a new window (when it has a URL) and the language filters the list to that language. Search, type, language and inactive
   filters.
 - **Content snippet list, Translation status view:** one row per snippet name, one status column per language
   (Translated, Missing, Inactive, or covered by the "All languages" version), with missing-translation filters and
-  a missing count per language. The columns cover every environment language; the ones the site doesn't use are
-  dimmed.
+  a missing count per language. The columns cover every environment language; the ones the site doesn't use have
+  a dimmed header and a **Language not provisioned** badge in every row.
 - **Both views:** every column header has a tooltip explaining it; the list is paged (10, 25, 50 or 100 rows per
   page) and rows can be checked; the footer shows the visible range and the number of checked rows.
 - **Record page:** the snippet name in the Records view, **Edit** in the details panel, and **New** open the
@@ -42,6 +42,13 @@ The functional design is in [FUNCTIONAL-DESIGN.md](FUNCTIONAL-DESIGN.md).
   (and the "All languages" version, if any) with its status and value: **Open** shows another language version on
   the page (asking first when there are unsaved changes), and **Translate** opens the Translate dialog for a language
   with no version of its own.
+- **Translation status record page:** clicking a row of the Translation status view (or Enter on it) opens the
+  snippet as a page in place of the list, laid out like the record form: a card with the name, website, display name,
+  type, a translation summary (translated, missing and inactive counts) and the last change, then the same
+  **Translations** section. Its command bar has **Back**, **Translate** (preselects the first missing language),
+  **Rename** (every language version, after a confirmation) and **Refresh**. **Open** in the Translations section
+  shows that language version on the record form; going back from it returns to this page. In the Records view, a
+  row click still opens the details panel.
 - **Create:** a new snippet (name, display name, Text or HTML, language or "All languages", value), with a check
   against creating a second record for the same name and language.
 - **Update:** display name, type and value of one language version, with a before/after diff and a check that
@@ -66,14 +73,28 @@ The functional design is in [FUNCTIONAL-DESIGN.md](FUNCTIONAL-DESIGN.md).
   show the same translations: **Table View** (the default; one row per snippet and language, with the source and an
   editable translation) and **Cards View** (one card per snippet with full editors; each card collapses to its header
   with its chevron button, keeping what was typed).
-- **Command bar:** **New**, **Delete** (the checked rows, after a confirmation that lists every record),
-  **Refresh**, **Translate** (Translation status view; enabled when at least one row is checked: one row opens the
-  Translate dialog, several the Translate multiple records dialog, preselecting the language of the Missing filter) and **Export to Excel** above the list.
-- **Export to Excel:** saves the current view as an .xlsx workbook through PPTB's save dialog: the checked rows, or
-  when none are checked every row matching the filters (all pages), in the list's sort order. The Records view
-  exports name, display name, website, language, type, value, status, modified date and created date; the Translation status view
-  exports the status per language. The header row is bold, frozen and filterable. Values longer than Excel's cell
+- **Command bar:** above the list. In the Records view: **New**, **Delete** (the checked rows, after a confirmation
+  that lists every record), **Refresh**, **Import** and **Export to Excel**. In the Translation status view:
+  **Refresh** and **Translate** (enabled when at least one row is checked: one row opens the Translate dialog, several
+  the Translate multiple records dialog, preselecting the language of the Missing filter).
+- **Export to Excel:** in the Records view, saves the records as an .xlsx workbook through PPTB's save dialog: the
+  checked rows, or when none are checked every row matching the filters (all pages), in the list's sort order, with
+  name, display name, website, language, type, value, status, modified date and created date. The header row is bold, frozen and filterable. Values longer than Excel's cell
   limit (32,767 characters) are cut and end with "…".
+- **Import:** creates and updates content snippets from an .xlsx workbook. **Import** opens a dialog where you drag
+  and drop the workbook onto a drop zone, or click it (or **Browse…**) to pick one in PPTB's file dialog; a file that
+  can't be imported keeps the dialog open with the reason. The workbook must be in the Records view's export format (the first worksheet; *Name*, *Content Snippet Language* and *Value* columns required, *Display
+  name* and *Type* optional). Each row is matched to the record with the same name and language: a row without one
+  creates a record, a row whose values differ updates only the changed columns (name and language never change), and a
+  row with the same values is left alone. The language can be the exported label, *All languages*, a culture code
+  (`de-DE`) or a numeric locale ID (`1031`). A missing Display name or Type column, or an empty Type, keeps the record's value (new records
+  are Text); an empty Display name cell clears it. Website, Status and the dates are ignored. Rows are skipped, with
+  the reason, when their Website names another site, their language or type is unknown, a value was cut at Excel's
+  cell limit, a name and language repeat an earlier row, several records share their name and language, or a value
+  is too long. A preview names the file and the site and lists every record to create, every record to update (expand
+  one for its values before and after) and every skipped row; nothing is written until **Import** is confirmed.
+  Records are then written one at a time behind a progress overlay, with the conflict check before each update, and
+  the import stops at the first error.
 
 Only sites on the enhanced data model are supported. **Translate** in the Translate dialog sends the source text of
 the snippet to Azure Translator (`api.cognitive.microsofttranslator.com`) and shows the machine translation for review;
@@ -86,14 +107,14 @@ choosing another shows a warning and Translate keeps using Azure.
 ## What this tool changes
 
 The environment languages section only reads data. The content snippets section writes to Dataverse only after
-you confirm a dialog that names the site, the snippet and the language (for Delete, every record):
+you confirm a dialog that names the site, the snippet and the language (for Delete and Import, every record):
 
 | Change | Table | When |
 | --- | --- | --- |
-| Creates a content snippet record | `mspp_contentsnippet` | **New snippet**, **Translate** into a language that has no version yet, **Translate All** (one record per missing site language), or **Save all** in Translate multiple records (one record per snippet and missing language) |
-| Updates a content snippet record (display name, type, value) | `mspp_contentsnippet` | **Edit**, or **Translate** into a language that already has a version; only changed columns are sent |
+| Creates a content snippet record | `mspp_contentsnippet` | **Import**, for each row whose name and language have no record yet; **New snippet**, **Translate** into a language that has no version yet, **Translate All** (one record per missing site language), or **Save all** in Translate multiple records (one record per snippet and missing language) |
+| Updates a content snippet record (display name, type, value) | `mspp_contentsnippet` | **Import**, for each row whose values differ from the record with its name and language; **Edit**, or **Translate** into a language that already has a version; only changed columns are sent |
 | Updates the name of every language version of a snippet | `mspp_contentsnippet` | **Rename**, after a warning that templates referencing the old name stop working; the dialog lists every record |
-| **Deletes** content snippet records (permanent) | `mspp_contentsnippet` | **Delete** on the record page, for that record; or **Delete** in the list's command bar, for the checked rows: in the Records view the checked records, in the Translation status view every language version of the checked snippets. The confirmation lists every record; records are deleted one at a time and the delete stops at the first error |
+| **Deletes** content snippet records (permanent) | `mspp_contentsnippet` | **Delete** on the record page, for that record; or **Delete** in the Records view's command bar, for the checked records. The confirmation lists every record; records are deleted one at a time and the delete stops at the first error |
 | Remembers the selected site | PPTB tool settings (`site.lastSelected.<connectionId>`) | When you select a site |
 | Remembers the translation service | PPTB tool settings (`translation.provider`) | When **Save** is clicked after choosing one in Settings, Connected Services, **Translation Services** |
 | Remembers the Azure AI Translator connection (endpoint, region, **key, unencrypted**) | PPTB tool settings (`translation.azure`) | When **Save** is clicked in the settings panel (it appears once a value was changed) |
