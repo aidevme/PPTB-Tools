@@ -26,7 +26,7 @@ import { TruncatedText } from '../../shared/TruncatedText';
 export interface ContentSnippetTranslationsProps {
     /** Every version of the open snippet's name, from `groupSnippets`. */
     group: SnippetGroup;
-    /** The id of the record open on the page; its row is marked "This record". */
+    /** The id of the record open on the page; its row is marked "This record". An empty string marks none (the translation status page). */
     currentId: string;
     /** The site's active languages: one row each. */
     activeLanguages: readonly SiteLanguage[];
