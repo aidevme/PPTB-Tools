@@ -2,6 +2,7 @@ export * from './useConnectedServicesSettings';
 export * from './useConnection';
 export * from './useEnvironmentLanguages';
 export * from './useExcelExport';
+export * from './useExcelImport';
 export * from './useSites';
 export * from './useSiteContent';
 export * from './useSnippetActions';

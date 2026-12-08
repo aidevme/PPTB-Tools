@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { toFriendlyMessage } from '../core/errors';
+import type { ImportItem } from '../core/snippetImport';
 import { createSnippet, deleteSnippet, notify, updateSnippet, type SnippetChanges } from '../services';
 import type { ContentSnippet, Site, SnippetDraft, WriteResult } from '../types';
 
@@ -15,6 +16,14 @@ export interface SnippetActions {
     rename: (versions: readonly ContentSnippet[], newName: string) => Promise<WriteResult>;
     /** Deletes every given record, one at a time, stopping at the first failure. Deletion is permanent. */
     remove: (records: readonly ContentSnippet[]) => Promise<WriteResult>;
+    /**
+     * Runs the writes of an import, one at a time in row order, stopping at the first failure. Updates send only the
+     * changed columns, after the conflict check. Reloads the site content once, at the end.
+     *
+     * @param items - The creates and updates from `planImport`.
+     * @param onProgress - Called before each write with the number of writes done and the item being written.
+     */
+    importSnippets: (items: readonly ImportItem[], onProgress?: (done: number, item: ImportItem) => void) => Promise<WriteResult>;
 }
 
 /**
@@ -121,5 +130,44 @@ export function useSnippetActions(site: Site | null, reload: () => Promise<void>
         [run, site],
     );
 
-    return { saving, create, update, rename, remove };
+    const importSnippets = useCallback(
+        (items: readonly ImportItem[], onProgress?: (done: number, item: ImportItem) => void) => {
+            if (!site) return Promise.resolve<WriteResult>({ ok: false, error: 'Select a site first.' });
+            const creates = items.filter((item) => item.kind === 'create').length;
+            const updates = items.length - creates;
+            let written = 0;
+            return run(
+                'Content snippets imported',
+                `${creates} record(s) created and ${updates} updated on ${site.name}.`,
+                "Couldn't import every row",
+                async () => {
+                    try {
+                        for (const item of items) {
+                            onProgress?.(written, item);
+                            if (item.kind === 'create') await createSnippet(site.id, item.draft);
+                            else {
+                                const changed = new Set(item.changes.map((change) => change.field));
+                                const changes: SnippetChanges = {
+                                    displayName: changed.has('displayName') ? item.draft.displayName : undefined,
+                                    type: changed.has('type') ? item.draft.type : undefined,
+                                    value: changed.has('value') ? item.draft.value : undefined,
+                                };
+                                await updateSnippet(item.original, changes);
+                            }
+                            written += 1;
+                        }
+                    } catch (caught) {
+                        if (written > 0) {
+                            notify('warning', 'Import stopped', `${written} of ${items.length} row(s) were written before the error.`);
+                        }
+                        throw caught;
+                    }
+                    return undefined;
+                },
+            );
+        },
+        [run, site],
+    );
+
+    return { saving, create, update, rename, remove, importSnippets };
 }

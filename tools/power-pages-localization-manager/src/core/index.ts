@@ -6,5 +6,7 @@ export * from './odata';
 export * from './paging';
 export * from './sites';
 export * from './snippetExport';
+export * from './snippetImport';
 export * from './snippets';
 export * from './xlsx';
+export * from './xlsxRead';

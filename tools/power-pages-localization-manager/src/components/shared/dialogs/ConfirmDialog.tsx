@@ -13,12 +13,14 @@ export interface ConfirmDialogProps {
     cancelLabel?: string;
     /** Disables the buttons and shows a spinner on confirm. */
     busy?: boolean;
+    /** Disables the confirm button, for example when there's nothing to write. */
+    confirmDisabled?: boolean;
     onConfirm: () => void;
     onCancel: () => void;
 }
 
 /** A modal confirmation used before every write and before discarding unsaved changes. */
-export function ConfirmDialog({ open, title, children, confirmLabel, cancelLabel = 'Cancel', busy, onConfirm, onCancel }: ConfirmDialogProps) {
+export function ConfirmDialog({ open, title, children, confirmLabel, cancelLabel = 'Cancel', busy, confirmDisabled, onConfirm, onCancel }: ConfirmDialogProps) {
     return (
         <Dialog open={open} modalType="alert" onOpenChange={(_e, data) => !data.open && !busy && onCancel()}>
             <DialogSurface>
@@ -29,7 +31,7 @@ export function ConfirmDialog({ open, title, children, confirmLabel, cancelLabel
                         <Button appearance="secondary" disabled={busy} onClick={onCancel}>
                             {cancelLabel}
                         </Button>
-                        <Button appearance="primary" disabled={busy} icon={busy ? <Spinner size="tiny" /> : undefined} onClick={onConfirm}>
+                        <Button appearance="primary" disabled={busy || confirmDisabled} icon={busy ? <Spinner size="tiny" /> : undefined} onClick={onConfirm}>
                             {confirmLabel}
                         </Button>
                     </DialogActions>

@@ -1,5 +1,6 @@
 export * from './dataverse';
 export * from './exportService';
+export * from './importService';
 export * from './languageService';
 export * from './notify';
 export * from './provisionLanguageService';
