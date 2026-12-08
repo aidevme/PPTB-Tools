@@ -2,6 +2,7 @@ import { Button, Checkbox, Dropdown, Option, SearchBox } from '@fluentui/react-c
 import { DismissRegular } from '@fluentui/react-icons';
 import { ALL_LANGUAGES_LABEL, DEFAULT_SNIPPET_FILTERS, NEUTRAL_LANGUAGE_FILTER, siteLanguageLabel } from '../../core';
 import { useSnippetToolbarStyles } from '../../styles';
+import { SnippetTypeIcon } from '../shared/SnippetTypeIcon';
 import type { SiteLanguage, SnippetFilters, SnippetListView, SnippetType } from '../../types';
 
 /** Props for {@link SnippetToolbar}. */
@@ -18,7 +19,8 @@ const ANY = '__any__';
 
 /**
  * Search and filters above the snippet list (FR-34, FR-35). The Records view filters by language; the Translation
- * status view by missing translations. New, Delete and Refresh are in `ContentSnippetToolbar`.
+ * status view by missing translations. Both filter by type, with the Text and HTML file type icons in the Type
+ * dropdown's options and selected value. The commands (New, Delete, Refresh, ...) are in `ContentSnippetToolbar`.
  */
 export function SnippetToolbar({ filters, view, languages, onChange }: SnippetToolbarProps) {
     const styles = useSnippetToolbarStyles();
@@ -92,12 +94,17 @@ export function SnippetToolbar({ filters, view, languages, onChange }: SnippetTo
                 className={styles.dropdown}
                 aria-label="Type"
                 value={typeText}
+                button={filters.type === 'all' ? undefined : { children: <SnippetTypeIcon type={filters.type} showLabel /> }}
                 selectedOptions={[filters.type]}
                 onOptionSelect={(_e, data) => onChange({ ...filters, type: (data.optionValue ?? 'all') as SnippetType | 'all' })}
             >
                 <Option value="all">All types</Option>
-                <Option value="text">Text</Option>
-                <Option value="html">HTML</Option>
+                <Option value="text" text="Text">
+                    <SnippetTypeIcon type="text" showLabel />
+                </Option>
+                <Option value="html" text="HTML">
+                    <SnippetTypeIcon type="html" showLabel />
+                </Option>
             </Dropdown>
             <Checkbox
                 label="Show inactive"

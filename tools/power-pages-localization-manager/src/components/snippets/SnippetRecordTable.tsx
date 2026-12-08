@@ -28,6 +28,8 @@ export interface SnippetRecordTableProps {
     languages: readonly SiteLanguage[];
     /** The selected site's name, shown in the Website column. */
     siteName: string;
+    /** The selected site's URL; when set, the Website column links to it (opening the site in a new window). */
+    siteUrl?: string | null;
     sortColumn: SnippetRecordSortColumn;
     sortDirection: 'ascending' | 'descending';
     onSort: (column: SnippetRecordSortColumn) => void;
@@ -62,7 +64,8 @@ const HEADER_DESCRIPTIONS: Record<SnippetRecordSortColumn | 'website', string> =
 /**
  * The records view of the snippet list: one row per `mspp_contentsnippet` record, with Name, Website, Content Snippet
  * Language, Type, Value and Created On, like the Power Pages Management app. Every header sorts and has a tooltip; the Name link
- * opens the record's edit form and the language link filters the list to that language. A checkbox column selects
+ * opens the record's edit form, the Website link opens the site in a new window (when the site has a URL) and the
+ * language link filters the list to that language. A checkbox column selects
  * records; Space on a focused row toggles it and Enter opens the details.
  */
 export function SnippetRecordTable(props: SnippetRecordTableProps) {
@@ -70,6 +73,7 @@ export function SnippetRecordTable(props: SnippetRecordTableProps) {
         records,
         languages,
         siteName,
+        siteUrl = null,
         sortColumn,
         sortDirection,
         onSort,
@@ -181,7 +185,21 @@ export function SnippetRecordTable(props: SnippetRecordTableProps) {
                                     </div>
                                 </TableCell>
                                 <TableCell>
-                                    <Text className={styles.truncate}>{siteName}</Text>
+                                    {siteUrl ? (
+                                        <Tooltip content={`Open ${siteUrl} in a new window`} relationship="description">
+                                            <Link
+                                                href={siteUrl}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                                className={mergeClasses(styles.link, styles.truncate)}
+                                                onClick={(event) => event.stopPropagation()}
+                                            >
+                                                {siteName}
+                                            </Link>
+                                        </Tooltip>
+                                    ) : (
+                                        <Text className={styles.truncate}>{siteName}</Text>
+                                    )}
                                 </TableCell>
                                 <TableCell>
                                     <Link
@@ -206,9 +224,7 @@ export function SnippetRecordTable(props: SnippetRecordTableProps) {
                                     )}
                                 </TableCell>
                                 <TableCell>
-                                    <Text className={styles.truncate} title={formatDate(record.createdOn, true) || undefined}>
-                                        {formatDate(record.createdOn)}
-                                    </Text>
+                                    <Text className={styles.truncate}>{formatDate(record.createdOn, true)}</Text>
                                 </TableCell>
                             </TableRow>
                         );

@@ -40,7 +40,7 @@ import {
     sortRecords,
     statusExportRows,
 } from '../../core';
-import type { EnvironmentLanguagesState, ExcelExportState, SiteContentState, SitesState, SnippetActions } from '../../hooks';
+import type { EnvironmentLanguagesState, ExcelExportState, ExcelImportState, SiteContentState, SitesState, SnippetActions } from '../../hooks';
 import { useSnippetsCardStyles, useSectionCardStyles } from '../../styles';
 import type {
     ContentSnippet,
@@ -54,6 +54,8 @@ import type {
 import type { SnippetFormMode } from '../apps/ContentSnippetApp';
 import { ContentSnippetToolbar } from '../layout/toolbars/ContentSnippetToolbar';
 import { DeleteSnippetsDialog } from '../shared/dialogs/DeleteSnippetsDialog';
+import { ImportFileDialog } from '../shared/dialogs/ImportFileDialog';
+import { ImportSnippetsDialog } from '../shared/dialogs/ImportSnippetsDialog';
 import { RenameDialog } from './RenameDialog';
 import { SnippetDetailDrawer } from './SnippetDetailDrawer';
 import { SnippetRecordTable } from './SnippetRecordTable';
@@ -79,6 +81,8 @@ export interface SnippetsCardProps {
     environment: EnvironmentLanguagesState;
     /** State and action from `useExcelExport`, for the command bar's Export to Excel. */
     excel: ExcelExportState;
+    /** State and actions from `useExcelImport`, for the command bar's Import and its preview. */
+    excelImport: ExcelImportState;
     /**
      * Opens the content snippet record page (`ContentSnippetApp`) for a new snippet or one version.
      *
@@ -86,6 +90,13 @@ export interface SnippetsCardProps {
      * @param returnToName - The snippet whose details panel was open, to reopen when the page is left without saving.
      */
     onOpenRecord: (mode: SnippetFormMode, returnToName: string | null) => void;
+    /**
+     * Opens the translation status record page (`TranslationStatusApp`) for a snippet name: a row of the Translation
+     * status view was clicked.
+     *
+     * @param name - The snippet name.
+     */
+    onOpenStatusRecord: (name: string) => void;
     /** A snippet to show in the details panel (after a save, or when coming back from the record page); a new object reopens it. */
     focusName: { name: string } | null;
     /** The selected site's data model (shown in the Portal details card). Snippets are shown only for `enhanced`. */
@@ -96,7 +107,7 @@ export interface SnippetsCardProps {
  * Phase 2: the content snippet list of the site selected in the Portal details card, with translation status, and the create, update, translate
  * and rename flows.
  */
-export function SnippetsCard({ sites, content, actions, environment, excel, onOpenRecord, focusName, dataModel }: SnippetsCardProps) {
+export function SnippetsCard({ sites, content, actions, environment, excel, excelImport, onOpenRecord, onOpenStatusRecord, focusName, dataModel }: SnippetsCardProps) {
     const styles = useSnippetsCardStyles();
     const cardStyles = useSectionCardStyles();
     const site = sites.selectedSite;
@@ -337,8 +348,8 @@ export function SnippetsCard({ sites, content, actions, environment, excel, onOp
                                     <ContentSnippetToolbar
                                         deleteCount={deleteCandidates.length}
                                         busy={content.status === 'loading' || actions.saving}
-                                        onNew={() => openRecord({ kind: 'create' })}
-                                        onDelete={() => setDeleting(deleteCandidates)}
+                                        onNew={view === 'records' ? () => openRecord({ kind: 'create' }) : undefined}
+                                        onDelete={view === 'records' ? () => setDeleting(deleteCandidates) : undefined}
                                         onRefresh={() => void content.reload()}
                                         onTranslate={
                                             view === 'status'
@@ -362,10 +373,11 @@ export function SnippetsCard({ sites, content, actions, environment, excel, onOp
                                                 : undefined
                                         }
                                         translateCount={checkedNames.size}
+                                        onImport={view === 'records' ? excelImport.open : undefined}
                                         exportCount={exportCount}
                                         exportChecked={exportChecked}
                                         exporting={excel.exporting}
-                                        onExport={onExport}
+                                        onExport={view === 'records' ? onExport : undefined}
                                     />
                                     <SnippetToolbar view={view} filters={filters} languages={activeLanguages} onChange={setFilters} />
                                     {groups.length === 0 ? (
@@ -392,6 +404,7 @@ export function SnippetsCard({ sites, content, actions, environment, excel, onOp
                                                         records={recordPage.items}
                                                         languages={content.siteLanguages}
                                                         siteName={site.name}
+                                                        siteUrl={site.url}
                                                         sortColumn={recordSortColumn}
                                                         sortDirection={recordSortDirection}
                                                         onSort={onRecordSort}
@@ -429,7 +442,7 @@ export function SnippetsCard({ sites, content, actions, environment, excel, onOp
                                                         sortDirection={sortDirection}
                                                         onSort={onSort}
                                                         selectedName={detailName}
-                                                        onSelect={(group) => setDetailName(group.name)}
+                                                        onSelect={(group) => onOpenStatusRecord(group.name)}
                                                         onTranslate={openTranslate}
                                                         checkedNames={checkedNames}
                                                         onToggleChecked={toggleOne(setChecked)}
@@ -519,6 +532,23 @@ export function SnippetsCard({ sites, content, actions, environment, excel, onOp
                             setChecked(new Set());
                         }}
                         onClose={() => setDeleting([])}
+                    />
+                    <ImportFileDialog
+                        open={excelImport.fileDialogOpen}
+                        site={site}
+                        reading={excelImport.reading}
+                        error={excelImport.error}
+                        onBrowse={() => void excelImport.browse()}
+                        onDropFile={(file) => void excelImport.loadFile(file)}
+                        onCancel={excelImport.cancel}
+                    />
+                    <ImportSnippetsDialog
+                        preview={excelImport.preview}
+                        site={site}
+                        languages={content.siteLanguages}
+                        saving={actions.saving}
+                        onImport={actions.importSnippets}
+                        onClose={excelImport.close}
                     />
                     <RenameDialog
                         group={findGroup(renameName)}

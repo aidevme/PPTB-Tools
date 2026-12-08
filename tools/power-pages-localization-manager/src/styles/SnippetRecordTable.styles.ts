@@ -40,9 +40,9 @@ export const useSnippetRecordTableStyles = makeStyles({
         width: '100px',
         boxSizing: 'border-box',
     },
-    // Room for a date in any locale format.
+    // Room for a date and time (hours and minutes) in any locale format.
     createdColumn: {
-        width: '120px',
+        width: '170px',
         boxSizing: 'border-box',
     },
     // One line, cut off with an ellipsis; the whole value is in the details panel.

@@ -1,5 +1,6 @@
 import type { KeyboardEvent, ReactElement } from 'react';
 import {
+    Badge,
     Link,
     Table,
     TableBody,
@@ -12,7 +13,14 @@ import {
     mergeClasses,
 } from '@fluentui/react-components';
 import { languageStatus, neutralStatus, siteLanguageLabel } from '../../core';
-import { SNIPPET_TABLE_NAME_MIN_WIDTH, SNIPPET_TABLE_NARROW_WIDTH, SNIPPET_TABLE_SELECTION_WIDTH, useSnippetTableStyles } from '../../styles';
+import {
+    SNIPPET_TABLE_DATE_WIDTH,
+    SNIPPET_TABLE_NAME_MIN_WIDTH,
+    SNIPPET_TABLE_NARROW_WIDTH,
+    SNIPPET_TABLE_NOT_PROVISIONED_WIDTH,
+    SNIPPET_TABLE_SELECTION_WIDTH,
+    useSnippetTableStyles,
+} from '../../styles';
 import type { LanguageColumn, SnippetGroup, SnippetSortColumn } from '../../types';
 import { formatDate } from '../shared/format';
 import { SnippetTypeIcon } from '../shared/SnippetTypeIcon';
@@ -25,7 +33,7 @@ export interface SnippetTableProps {
     groups: readonly SnippetGroup[];
     /**
      * One status column each: every environment language and every active site language, from
-     * `buildLanguageColumns`. Columns for languages the site doesn't use show a dash.
+     * `buildLanguageColumns`. Columns for languages the site doesn't use show a "Language not provisioned" badge.
      */
     languageColumns: readonly LanguageColumn[];
     sortColumn: SnippetSortColumn;
@@ -33,7 +41,7 @@ export interface SnippetTableProps {
     onSort: (column: SnippetSortColumn) => void;
     /** The group shown in the detail panel. */
     selectedName: string | null;
-    /** Opens the detail panel (FR-38). */
+    /** Opens the snippet's translation status record page (a click or Enter on the row). */
     onSelect: (group: SnippetGroup) => void;
     /** Opens the translate view from a Missing cell, with that language preselected (FR-60). */
     onTranslate: (group: SnippetGroup, languageId: string) => void;
@@ -76,9 +84,16 @@ export function SnippetTable(props: SnippetTableProps) {
         onToggleAllChecked,
     } = props;
     const styles = useSnippetTableStyles();
-    // Type, All and Modified, plus one column per language.
-    const narrowColumns = 3 + languageColumns.length;
-    const minWidth = SNIPPET_TABLE_SELECTION_WIDTH + SNIPPET_TABLE_NAME_MIN_WIDTH + narrowColumns * SNIPPET_TABLE_NARROW_WIDTH;
+    // Type and All, plus one column per site language; languages the site doesn't use get a wider column for their
+    // badge, and Modified one for a date and time.
+    const notProvisionedColumns = languageColumns.filter((column) => !column.siteLanguage).length;
+    const narrowColumns = 2 + languageColumns.length - notProvisionedColumns;
+    const minWidth =
+        SNIPPET_TABLE_SELECTION_WIDTH +
+        SNIPPET_TABLE_NAME_MIN_WIDTH +
+        SNIPPET_TABLE_DATE_WIDTH +
+        narrowColumns * SNIPPET_TABLE_NARROW_WIDTH +
+        notProvisionedColumns * SNIPPET_TABLE_NOT_PROVISIONED_WIDTH;
     const pageNames = groups.map((group) => group.name);
     const checkedOnPage = pageNames.filter((name) => checkedNames.has(name)).length;
     const allChecked = checkedOnPage > 0 && checkedOnPage === pageNames.length ? true : checkedOnPage > 0 ? 'mixed' : false;
@@ -142,7 +157,11 @@ export function SnippetTable(props: SnippetTableProps) {
                         {languageColumns.map((column) => (
                             <Tooltip key={column.key} content={languageColumnDescription(column)} relationship="description" withArrow>
                                 <TableHeaderCell
-                                    {...headerProps(mergeClasses(styles.narrowColumn, column.state === 'notOnSite' && styles.notOnSite))}
+                                    {...headerProps(
+                                        column.siteLanguage
+                                            ? styles.narrowColumn
+                                            : mergeClasses(styles.notProvisionedColumn, column.state === 'notOnSite' && styles.notOnSite),
+                                    )}
                                     aria-label={`${column.name} (${column.code})`}
                                 >
                                     {column.code}
@@ -151,7 +170,7 @@ export function SnippetTable(props: SnippetTableProps) {
                         ))}
                         {header(
                             HEADER_DESCRIPTIONS.modified,
-                            <TableHeaderCell {...headerProps(styles.narrowColumn)} {...sortProps('modifiedOn')}>
+                            <TableHeaderCell {...headerProps(styles.dateColumn)} {...sortProps('modifiedOn')}>
                                 Modified
                             </TableHeaderCell>,
                         )}
@@ -201,12 +220,15 @@ export function SnippetTable(props: SnippetTableProps) {
                                 const language = column.siteLanguage;
                                 if (!language) {
                                     return (
-                                        <TableCell
-                                            key={column.key}
-                                            className={styles.notOnSite}
-                                            aria-label={`${column.name} isn't added to this site`}
-                                        >
-                                            –
+                                        <TableCell key={column.key}>
+                                            <Tooltip
+                                                content={`${column.name} isn't added to this site, so snippets can't have a version in it. Add it as a site language in Power Pages to translate into it.`}
+                                                relationship="description"
+                                            >
+                                                <Badge className={styles.notProvisionedBadge} appearance="tint" size="medium">
+                                                    Language not provisioned
+                                                </Badge>
+                                            </Tooltip>
                                         </TableCell>
                                     );
                                 }
@@ -229,7 +251,7 @@ export function SnippetTable(props: SnippetTableProps) {
                                     </TableCell>
                                 );
                             })}
-                            <TableCell>{formatDate(group.modifiedOn)}</TableCell>
+                            <TableCell>{formatDate(group.modifiedOn, true)}</TableCell>
                         </TableRow>
                     ))}
                 </TableBody>

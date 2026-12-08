@@ -1,9 +1,13 @@
-import { makeStyles, tokens } from '@fluentui/react-components';
+import { makeStyles, shorthands, tokens } from '@fluentui/react-components';
 
 /** Width of the checkbox column, in pixels. */
 export const SNIPPET_TABLE_SELECTION_WIDTH = 44;
-/** Width of each narrow column (Type, All, every language, Modified), in pixels: room for an "All languages" badge on one line. */
+/** Width of each narrow column (Type, All, every site language), in pixels: room for an "All languages" badge on one line. */
 export const SNIPPET_TABLE_NARROW_WIDTH = 120;
+/** Width of a column for a language the site doesn't use, in pixels: room for a "Language not provisioned" badge on one line. */
+export const SNIPPET_TABLE_NOT_PROVISIONED_WIDTH = 190;
+/** Width of the Modified column, in pixels: room for a date and time (hours and minutes) in any locale format. */
+export const SNIPPET_TABLE_DATE_WIDTH = 170;
 /** The narrowest the Name column gets before the table scrolls sideways, in pixels. */
 export const SNIPPET_TABLE_NAME_MIN_WIDTH = 260;
 
@@ -55,5 +59,22 @@ export const useSnippetTableStyles = makeStyles({
     // Columns for environment languages the site doesn't use.
     notOnSite: {
         color: tokens.colorNeutralForegroundDisabled,
+    },
+    dateColumn: {
+        width: `${SNIPPET_TABLE_DATE_WIDTH}px`,
+        boxSizing: 'border-box',
+    },
+    notProvisionedColumn: {
+        width: `${SNIPPET_TABLE_NOT_PROVISIONED_WIDTH}px`,
+        boxSizing: 'border-box',
+    },
+    // The "Language not provisioned" badge: orange (Fluent's dark orange palette, which adapts to the theme), on one
+    // line like the status badges.
+    notProvisionedBadge: {
+        whiteSpace: 'nowrap',
+        flexShrink: 0,
+        backgroundColor: tokens.colorPaletteDarkOrangeBackground1,
+        color: tokens.colorPaletteDarkOrangeForeground1,
+        ...shorthands.borderColor(tokens.colorPaletteDarkOrangeBorder1),
     },
 });

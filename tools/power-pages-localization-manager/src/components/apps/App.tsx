@@ -5,6 +5,7 @@ import {
     useConnection,
     useEnvironmentLanguages,
     useExcelExport,
+    useExcelImport,
     useSiteContent,
     useSites,
     useSnippetActions,
@@ -12,6 +13,7 @@ import {
 } from '../../hooks';
 import { isHostAvailable } from '../../services';
 import { useAppStyles } from '../../styles';
+import { groupSnippets } from '../../core';
 import type { DataModel } from '../../types';
 import { Footer } from '../layout/footers/Footer';
 import { Header } from '../layout/headers/Header';
@@ -21,6 +23,7 @@ import { ContentSnippetApp, type SnippetFormMode } from './ContentSnippetApp';
 import { EnvironmentLanguagesApp } from './EnvironmentLanguagesApp';
 import { PortalDetailsApp } from './PortalDetailsApp';
 import { PortalLanguagesApp } from './PortalLanguagesApp';
+import { TranslationStatusApp } from './TranslationStatusApp';
 
 /** True once a load has finished, successfully or not. */
 const isSettled = (status: LoadStatus) => status === 'loaded' || status === 'error';
@@ -50,7 +53,11 @@ export function App() {
     const content = useSiteContent(sites.selectedSite, baseLanguageCode);
     const actions = useSnippetActions(sites.selectedSite, content.reload);
     const excel = useExcelExport();
+    const excelImport = useExcelImport(sites.selectedSite, content.snippets, content.siteLanguages);
     const [record, setRecord] = useState<OpenRecord | null>(null);
+    // The snippet name whose translation status record page is open. A version opened from it shows the content
+    // snippet record page on top; leaving that page comes back here.
+    const [statusName, setStatusName] = useState<string | null>(null);
     const [focusName, setFocusName] = useState<{ name: string } | null>(null);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const site = sites.selectedSite;
@@ -72,6 +79,14 @@ export function App() {
           : recordSnippet
             ? { kind: 'edit', snippet: recordSnippet }
             : null;
+    const statusGroup =
+        statusName === null
+            ? null
+            : (groupSnippets(
+                  content.snippets.filter((snippet) => snippet.name === statusName),
+                  site?.defaultLanguageId ?? null,
+              )[0] ?? null);
+    const activeSiteLanguages = content.siteLanguages.filter((language) => language.isActive);
     const recordKey = record ? `${record.target.kind === 'edit' ? record.target.id : 'create'}:${record.version}` : null;
     const openRecord = (target: OpenRecord['target'], returnToName: string | null) =>
         setRecord((current) => ({ target, returnToName, version: (current?.version ?? 0) + 1 }));
@@ -109,7 +124,7 @@ export function App() {
                 </MessageBar>
             ) : (
                 <>
-                    <div className={record && site ? styles.hidden : styles.lists}>
+                    <div className={(record || statusName !== null) && site ? styles.hidden : styles.lists}>
                         <EnvironmentLanguagesApp state={environment} />
                         {revealed >= 1 && <PortalDetailsApp sites={sites} siteLanguages={content.siteLanguages} />}
                         {revealed >= 2 && (
@@ -128,8 +143,13 @@ export function App() {
                                 actions={actions}
                                 environment={environment}
                                 excel={excel}
+                                excelImport={excelImport}
                                 onOpenRecord={(mode, returnToName) => {
                                     openRecord(mode.kind === 'edit' ? { kind: 'edit', id: mode.snippet.id } : { kind: 'create' }, returnToName);
+                                    window.scrollTo({ top: 0 });
+                                }}
+                                onOpenStatusRecord={(name) => {
+                                    setStatusName(name);
                                     window.scrollTo({ top: 0 });
                                 }}
                                 focusName={focusName}
@@ -137,6 +157,36 @@ export function App() {
                             />
                         )}
                     </div>
+                    {!record && site && statusName !== null && !statusGroup && (
+                        <MessageBar intent="warning">
+                            <MessageBarBody>This content snippet no longer exists. It may have been deleted or renamed.</MessageBarBody>
+                            <MessageBarActions>
+                                <Button onClick={() => setStatusName(null)}>Back to the list</Button>
+                            </MessageBarActions>
+                        </MessageBar>
+                    )}
+                    {!record && site && statusGroup && (
+                        <TranslationStatusApp
+                            group={statusGroup}
+                            site={site}
+                            languages={content.siteLanguages}
+                            activeLanguages={activeSiteLanguages}
+                            environmentLanguages={environment.languages}
+                            snippets={content.snippets}
+                            saving={actions.saving}
+                            loading={content.status === 'loading'}
+                            onCreate={actions.create}
+                            onUpdate={actions.update}
+                            onRename={actions.rename}
+                            onRenamed={setStatusName}
+                            onOpenVersion={(snippet) => {
+                                openRecord({ kind: 'edit', id: snippet.id }, null);
+                                window.scrollTo({ top: 0 });
+                            }}
+                            onRefresh={() => void content.reload()}
+                            onClose={() => setStatusName(null)}
+                        />
+                    )}
                     {record && site && !recordMode && (
                         <MessageBar intent="warning">
                             <MessageBarBody>This content snippet record no longer exists. It may have been deleted.</MessageBarBody>
