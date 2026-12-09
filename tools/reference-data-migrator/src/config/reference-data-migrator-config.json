@@ -1,5 +1,8 @@
 {
     "general": {
         "onlySolutionsWithTables": false
+    },
+    "import": {
+        "userMode": "me"
     }
 }

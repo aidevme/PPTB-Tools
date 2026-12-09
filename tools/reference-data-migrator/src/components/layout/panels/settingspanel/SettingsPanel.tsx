@@ -12,17 +12,34 @@ import {
     Tab,
     TabList,
 } from '@fluentui/react-components';
-import { bundleIcon, DismissRegular, SettingsFilled, SettingsRegular } from '@fluentui/react-icons';
+import {
+    ArrowExportLtrFilled,
+    ArrowExportLtrRegular,
+    ArrowImportFilled,
+    ArrowImportRegular,
+    bundleIcon,
+    DismissRegular,
+    TableFilled,
+    TableRegular,
+} from '@fluentui/react-icons';
 import type { ToolConfig } from '../../../../config';
 import { useSettingsDraft } from '../../../../hooks';
 import { useSettingsPanelStyles } from '../../../../styles';
-import { GeneralSettingsTab } from './tabs/GeneralSettingsTab';
+import { ExportSettingsTab } from './tabs/ExportSettingsTab';
+import { ImportSettingsTab } from './tabs/ImportSettingsTab';
+import { SchemeSettingsTab } from './tabs/SchemeSettingsTab';
 
-/** The General tab's icon: filled while the tab is selected, outlined otherwise. */
-const GeneralIcon = bundleIcon(SettingsFilled, SettingsRegular);
+// The tabs use the icons of the matching tasks on the start page (`TaskIcon`): filled while the tab is selected,
+// outlined otherwise.
+/** The Scheme tab's icon: the Create schema task's table. */
+const SchemeIcon = bundleIcon(TableFilled, TableRegular);
+/** The Export tab's icon: the Export data task's arrow. */
+const ExportIcon = bundleIcon(ArrowExportLtrFilled, ArrowExportLtrRegular);
+/** The Import tab's icon: the Import data task's arrow. */
+const ImportIcon = bundleIcon(ArrowImportFilled, ArrowImportRegular);
 
 /** The tabs of {@link SettingsPanel}. */
-type SettingsTab = 'general';
+type SettingsTab = 'scheme' | 'export' | 'import';
 
 /** Props for {@link SettingsPanel}. */
 export interface SettingsPanelProps {
@@ -38,7 +55,8 @@ export interface SettingsPanelProps {
 
 /**
  * The settings panel, a Fluent UI overlay drawer on the right, opened from the header's Settings button. The settings
- * are grouped in tabs, one component each under `tabs/`: **General** ({@link GeneralSettingsTab}).
+ * are grouped in tabs, one component each under `tabs/`: **Scheme** ({@link SchemeSettingsTab}),
+ * **Export** ({@link ExportSettingsTab}) and **Import** ({@link ImportSettingsTab}).
  *
  * @remarks
  * The panel edits a draft of the saved settings (`useSettingsDraft`). **Save** is enabled only while the draft differs
@@ -47,8 +65,8 @@ export interface SettingsPanelProps {
  */
 export function SettingsPanel({ open, onClose, settings, onSave }: SettingsPanelProps) {
     const styles = useSettingsPanelStyles();
-    const [tab, setTab] = useState<SettingsTab>('general');
-    const { draft, dirty, saving, saveError, updateGeneral, save } = useSettingsDraft({ open, settings, onSave });
+    const [tab, setTab] = useState<SettingsTab>('scheme');
+    const { draft, dirty, saving, saveError, updateGeneral, updateImport, save } = useSettingsDraft({ open, settings, onSave });
 
     return (
         <OverlayDrawer position="end" size="small" open={open} onOpenChange={(_, data) => !data.open && onClose()}>
@@ -64,11 +82,19 @@ export function SettingsPanel({ open, onClose, settings, onSave }: SettingsPanel
                     </MessageBar>
                 )}
                 <TabList selectedValue={tab} onTabSelect={(_, data) => setTab(data.value as SettingsTab)}>
-                    <Tab id="settings-tab-general" value="general" icon={<GeneralIcon />}>
-                        General
+                    <Tab id="settings-tab-scheme" value="scheme" icon={<SchemeIcon />}>
+                        Scheme
+                    </Tab>
+                    <Tab id="settings-tab-export" value="export" icon={<ExportIcon />}>
+                        Export
+                    </Tab>
+                    <Tab id="settings-tab-import" value="import" icon={<ImportIcon />}>
+                        Import
                     </Tab>
                 </TabList>
-                {tab === 'general' && <GeneralSettingsTab tabId="settings-tab-general" values={draft.general} onChange={updateGeneral} />}
+                {tab === 'scheme' && <SchemeSettingsTab tabId="settings-tab-scheme" values={draft.general} onChange={updateGeneral} />}
+                {tab === 'export' && <ExportSettingsTab tabId="settings-tab-export" />}
+                {tab === 'import' && <ImportSettingsTab tabId="settings-tab-import" values={draft.import} onChange={updateImport} />}
             </DrawerBody>
             <Divider className={styles.divider} />
             <DrawerFooter>

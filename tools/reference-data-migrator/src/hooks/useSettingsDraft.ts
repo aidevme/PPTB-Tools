@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { toolConfigEquals, type GeneralSettings, type ToolConfig } from '../config';
+import { toolConfigEquals, type GeneralSettings, type ImportSettings, type ToolConfig } from '../config';
 
 /** Options for {@link useSettingsDraft}. */
 export interface UseSettingsDraftOptions {
@@ -23,6 +23,8 @@ export interface SettingsDraft {
     saveError: string | null;
     /** Changes General settings in the draft. */
     updateGeneral: (change: Partial<GeneralSettings>) => void;
+    /** Changes Import settings in the draft. */
+    updateImport: (change: Partial<ImportSettings>) => void;
     /** Saves the draft; on failure the panel stays as it is and shows {@link SettingsDraft.saveError}. */
     save: () => Promise<void>;
 }
@@ -65,6 +67,7 @@ export function useSettingsDraft({ open, settings, onSave }: UseSettingsDraftOpt
         saving,
         saveError,
         updateGeneral: (change) => setDraft((current) => ({ ...current, general: { ...current.general, ...change } })),
+        updateImport: (change) => setDraft((current) => ({ ...current, import: { ...current.import, ...change } })),
         save,
     };
 }
