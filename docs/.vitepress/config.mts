@@ -15,6 +15,7 @@ export default defineConfig({
         nav: [
             { text: "Home", link: "/" },
             { text: "Dataverse Early-Bound TypeScript Generator", link: "/pptb-tools/dataverse-early-bound-typescript-generator/" },
+            { text: "Reference Data Migrator", link: "/pptb-tools/reference-data-migrator/" },
             { text: "Repository", link: "/repository/agentic-workflows" },
         ],
         sidebar: {
@@ -44,6 +45,13 @@ export default defineConfig({
                             ],
                         },
                     ],
+                },
+            ],
+            "/pptb-tools/reference-data-migrator/": [
+                {
+                    text: "Reference Data Migrator",
+                    link: "/pptb-tools/reference-data-migrator/",
+                    items: [{ text: "Testing", link: "/pptb-tools/reference-data-migrator/contributing/testing" }],
                 },
             ],
             "/pptb-tools/dataverse-early-bound-typescript-generator/": [

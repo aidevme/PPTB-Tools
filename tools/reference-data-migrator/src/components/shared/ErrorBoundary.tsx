@@ -1,5 +1,7 @@
-import { Component } from 'react';
-import type { ErrorInfo, ReactNode } from 'react';
+import { Component, useMemo } from 'react';
+import type { CSSProperties, ErrorInfo, ReactNode } from 'react';
+import { webDarkTheme, webLightTheme } from '@fluentui/react-components';
+import { useTheme } from '../../hooks';
 import { useErrorBoundaryStyles } from '../../styles';
 
 /** Props for {@link ErrorBoundary}. */
@@ -19,12 +21,20 @@ interface ErrorFallbackProps {
     componentStack: string | null;
 }
 
-/** Plain-HTML error page: works without `FluentProvider`, so it also covers failures of the provider itself. */
+/**
+ * Plain-HTML error page: works without `FluentProvider`, so it also covers failures of the provider itself. It follows
+ * the PPTB theme (`useTheme`) by setting the light or dark theme's values as the Fluent token CSS variables on its root.
+ */
 function ErrorFallback({ error, componentStack }: ErrorFallbackProps) {
     const styles = useErrorBoundaryStyles();
+    const mode = useTheme();
+    const themeVariables = useMemo(() => {
+        const theme = mode === 'dark' ? webDarkTheme : webLightTheme;
+        return Object.fromEntries(Object.entries(theme).map(([name, value]) => [`--${name}`, value])) as CSSProperties;
+    }, [mode]);
     const details = [error.stack ?? String(error), componentStack ? `Component stack:${componentStack}` : ''].filter(Boolean).join('\n\n');
     return (
-        <div className={styles.root} role="alert">
+        <div className={styles.root} style={themeVariables} role="alert">
             <h1 className={styles.title}>Something went wrong</h1>
             <p className={styles.message}>{error.message || String(error)}</p>
             <pre className={styles.stack}>{details}</pre>
