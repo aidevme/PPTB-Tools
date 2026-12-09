@@ -8,6 +8,8 @@ import {
     DialogContent,
     DialogSurface,
     DialogTitle,
+    MessageBar,
+    MessageBarBody,
     ToolbarButton,
 } from '@fluentui/react-components';
 import { ArrowImportRegular, ArrowLeftRegular, ArrowRightRegular, FolderOpenRegular } from '@fluentui/react-icons';
@@ -68,7 +70,7 @@ interface ImportWizardProps extends ImportDataAppProps {
 
 function ImportWizard({ connections, onBack, initialPackage, onImportAnother }: ImportWizardProps) {
     const styles = useImportDataAppStyles();
-    const importer = useDataImport(initialPackage, connections.secondary ? 'secondary' : 'primary');
+    const importer = useDataImport(initialPackage, connections.secondary ? 'secondary' : 'primary', connections);
     const [confirming, setConfirming] = useState(false);
     const { step, pkg, running, needsUsers, analysis, analyzing, result, tables } = importer;
     const environment = (importer.target === 'secondary' ? connections.secondary : connections.primary) ?? null;
@@ -156,9 +158,18 @@ function ImportWizard({ connections, onBack, initialPackage, onImportAnother }: 
                                 <strong>{environment?.name}</strong> ({environment?.url}), sets their state, and adds {associations.toLocaleString()}{' '}
                                 many-to-many association(s).
                             </p>
+                            {environment?.environment === 'Production' && (
+                                <MessageBar intent="warning">
+                                    <MessageBarBody>{environment.name} is a production environment.</MessageBarBody>
+                                </MessageBar>
+                            )}
                             <p>
                                 {bypassed > 0 ? `Custom business logic is bypassed for ${bypassed} table(s).` : 'Custom business logic runs as usual.'} Records are
                                 never deleted. If you stop the import, the records already written stay written.
+                            </p>
+                            <p>
+                                <strong>This import can’t be undone:</strong> updated records keep their new values, and created records stay. To keep a copy
+                                of the current data, export these tables from {environment?.name ?? 'the target'} first.
                             </p>
                         </DialogContent>
                         <DialogActions>
