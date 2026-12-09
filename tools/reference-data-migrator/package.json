@@ -1,6 +1,6 @@
 {
     "name": "reference-data-migrator",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "displayName": "Reference Data Migrator",
     "description": "Move configuration data between Dataverse environments: create a schema, export the data it describes, and import it into another environment after a preview. Compatible with the Configuration Migration tool's files.",
     "main": "index.html",
