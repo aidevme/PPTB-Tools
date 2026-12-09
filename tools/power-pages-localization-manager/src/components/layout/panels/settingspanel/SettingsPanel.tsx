@@ -12,8 +12,9 @@ import {
     Tooltip,
 } from '@fluentui/react-components';
 import { bundleIcon, DismissRegular, PlugConnectedFilled, PlugConnectedRegular, SettingsFilled, SettingsRegular } from '@fluentui/react-icons';
+import type { ToolConfig } from '../../../../config';
 import { isHttpsUrl } from '../../../../core';
-import { useConnectedServicesSettings } from '../../../../hooks';
+import { useSettingsDraft } from '../../../../hooks';
 import { useSettingsPanelStyles } from '../../../../styles';
 import { ConnectedServicesTab } from './tabs/ConnectedServicesTab';
 import { GeneralTab } from './tabs/GeneralTab';
@@ -31,19 +32,26 @@ export interface SettingsPanelProps {
     open: boolean;
     /** Closes the panel (the close button, Close, Escape or a click outside). */
     onClose: () => void;
+    /** The saved settings (from `useToolSettings`). */
+    settings: ToolConfig;
+    /** False until the stored settings have been read; the tabs show a spinner until then. */
+    loaded: boolean;
+    /** Saves the settings; rejects when saving fails. */
+    onSave: (settings: ToolConfig) => Promise<void>;
 }
 
 /**
  * The settings panel, a Fluent UI overlay drawer opened from the header's Settings button, with two tabs (each with
  * an icon and a tooltip): General (`GeneralTab`) and Connected Services (`ConnectedServicesTab`). The selected tab is
- * kept while the panel is closed. A Save button appears in the footer when a setting was changed; closing without
- * saving drops the changes (the saved values are loaded again the next time the panel opens).
+ * kept while the panel is closed. The panel edits a draft of the saved settings (`useSettingsDraft`): a Save button
+ * appears in the footer when a setting was changed, saves the whole draft as one value in PPTB's tool settings and
+ * reports the outcome in a notification; closing without saving drops the changes.
  */
-export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
+export function SettingsPanel({ open, onClose, settings, loaded, onSave }: SettingsPanelProps) {
     const styles = useSettingsPanelStyles();
     const [tab, setTab] = useState<SettingsTab>('general');
-    const connectedServices = useConnectedServicesSettings(open);
-    const canSave = connectedServices.dirty && !connectedServices.saving && isHttpsUrl(connectedServices.draft?.azure.endpoint ?? '');
+    const { draft, dirty, saving, updateConnectedServices, save } = useSettingsDraft({ open, settings, onSave });
+    const canSave = dirty && !saving && isHttpsUrl(draft.connectedServices.azure.endpoint);
     return (
         <OverlayDrawer position="end" size="small" open={open} onOpenChange={(_e, data) => !data.open && onClose()}>
             <DrawerHeader>
@@ -64,29 +72,30 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
                         </Tab>
                     </Tooltip>
                 </TabList>
-                {tab === 'general' && (
+                {!loaded && <Spinner size="small" label="Loading settings…" />}
+                {loaded && tab === 'general' && (
                     <div className={styles.panel} role="tabpanel" aria-label="General">
                         <GeneralTab />
                     </div>
                 )}
-                {tab === 'connectedServices' && (
+                {loaded && tab === 'connectedServices' && (
                     <div className={styles.panel} role="tabpanel" aria-label="Connected Services">
-                        <ConnectedServicesTab values={connectedServices.draft} onChange={connectedServices.setDraft} />
+                        <ConnectedServicesTab values={draft.connectedServices} onChange={updateConnectedServices} />
                     </div>
                 )}
             </DrawerBody>
             <DrawerFooter>
-                {connectedServices.dirty && (
+                {dirty && (
                     <Button
                         appearance="primary"
                         disabled={!canSave}
-                        icon={connectedServices.saving ? <Spinner size="tiny" /> : undefined}
-                        onClick={() => void connectedServices.save()}
+                        icon={saving ? <Spinner size="tiny" /> : undefined}
+                        onClick={() => void save()}
                     >
                         Save
                     </Button>
                 )}
-                <Button appearance={connectedServices.dirty ? 'secondary' : 'primary'} disabled={connectedServices.saving} onClick={onClose}>
+                <Button appearance={dirty ? 'secondary' : 'primary'} disabled={saving} onClick={onClose}>
                     Close
                 </Button>
             </DrawerFooter>

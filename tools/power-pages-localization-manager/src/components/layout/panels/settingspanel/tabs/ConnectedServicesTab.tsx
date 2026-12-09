@@ -1,9 +1,8 @@
 import { useState, type ReactElement } from 'react';
-import { Button, Dropdown, Field, InfoLabel, Input, type LabelProps, MessageBar, MessageBarBody, Option, Spinner } from '@fluentui/react-components';
+import { Button, Dropdown, Field, InfoLabel, Input, type LabelProps, MessageBar, MessageBarBody, Option } from '@fluentui/react-components';
 import { EyeOffRegular, EyeRegular } from '@fluentui/react-icons';
 import { isHttpsUrl } from '../../../../../core';
-import type { ConnectedServicesValues } from '../../../../../hooks';
-import { type AzureTranslatorSettings, TRANSLATION_PROVIDERS } from '../../../../../services';
+import { type AzureTranslatorSettings, type ConnectedServicesSettings, TRANSLATION_PROVIDERS } from '../../../../../config';
 import { useConnectedServicesTabStyles } from '../../../../../styles';
 
 /** A field label with an info button explaining the field. */
@@ -17,10 +16,10 @@ const infoLabel = (text: string, info: ReactElement) => ({
 
 /** Props for {@link ConnectedServicesTab}. */
 export interface ConnectedServicesTabProps {
-    /** The values being edited (from `useConnectedServicesSettings`); `null` while they load. */
-    values: ConnectedServicesValues | null;
+    /** The values being edited (the Settings panel's draft, from `useSettingsDraft`). */
+    values: ConnectedServicesSettings;
     /** Changes the values being edited; the settings panel's Save button saves them. */
-    onChange: (update: (current: ConnectedServicesValues) => ConnectedServicesValues) => void;
+    onChange: (update: (current: ConnectedServicesSettings) => ConnectedServicesSettings) => void;
 }
 
 /**
@@ -32,8 +31,6 @@ export interface ConnectedServicesTabProps {
 export function ConnectedServicesTab({ values, onChange }: ConnectedServicesTabProps) {
     const styles = useConnectedServicesTabStyles();
     const [showKey, setShowKey] = useState(false);
-
-    if (!values) return <Spinner size="small" label="Loading settings…" />;
 
     const selected = TRANSLATION_PROVIDERS.find((candidate) => candidate.value === values.provider);
     const update = (field: keyof AzureTranslatorSettings) => (_e: unknown, data: { value: string }) =>

@@ -1,0 +1,10 @@
+{
+    "connectedServices": {
+        "provider": "azure",
+        "azure": {
+            "endpoint": "https://api.cognitive.microsofttranslator.com",
+            "region": "",
+            "key": ""
+        }
+    }
+}
