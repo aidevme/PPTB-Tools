@@ -76,6 +76,12 @@
         "vite": "^7.1.11",
         "vitest": "^5.0.4"
     },
+    "overrides": {
+        "tar": "^8.1.5",
+        "eslint-plugin-tsdoc": {
+            "@typescript-eslint/utils": "^8.75.0"
+        }
+    },
     "files": [
         "dist",
         "npm-shrinkwrap.json",
