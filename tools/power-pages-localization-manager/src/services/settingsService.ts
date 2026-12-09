@@ -1,4 +1,4 @@
-import type { TranslationProvider } from '../types';
+import { mergeToolConfig, type ToolConfig } from '../config';
 
 /**
  * Builds the tool-settings key that remembers the selected site for a connection.
@@ -42,95 +42,41 @@ export async function saveLastSite(connectionId: string, siteId: string): Promis
     }
 }
 
-/** The tool-settings key of the chosen machine translation service. */
-export const TRANSLATION_PROVIDER_KEY = 'translation.provider';
+/** The key the Settings panel's values are stored under, as one {@link ToolConfig}. */
+export const TOOL_CONFIG_KEY = 'toolConfig';
 
-/** The machine translation services, in the order the settings list them, with their names. */
-export const TRANSLATION_PROVIDERS: readonly { value: TranslationProvider; label: string }[] = [
-    { value: 'azure', label: 'Azure AI Translator' },
-    { value: 'deepl', label: 'DeepL' },
-    { value: 'google', label: 'Google Cloud Translation' },
-    { value: 'amazon', label: 'Amazon Translate' },
-    { value: 'custom', label: 'Custom' },
-];
+/** Where earlier versions stored the translation service and the Azure AI Translator connection, one key each. */
+const LEGACY_TRANSLATION_PROVIDER_KEY = 'translation.provider';
+const LEGACY_AZURE_TRANSLATOR_KEY = 'translation.azure';
 
 /**
- * Reads the chosen machine translation service.
+ * Reads the Settings panel's values: the bundled defaults with the stored values applied. When nothing is stored
+ * under {@link TOOL_CONFIG_KEY} yet, the values earlier versions saved under their own keys are carried over.
  *
- * @returns The service; `azure` when none was chosen, the stored value is unknown, or settings aren't available.
+ * @returns The settings; the defaults outside PPTB or when reading fails (the failure is logged).
  */
-export async function readTranslationProvider(): Promise<TranslationProvider> {
-    if (!window.toolboxAPI?.settings) return 'azure';
+export async function loadToolConfig(): Promise<ToolConfig> {
+    const api = window.toolboxAPI?.settings;
+    if (!api) return mergeToolConfig(undefined);
     try {
-        const value: unknown = await window.toolboxAPI.settings.get(TRANSLATION_PROVIDER_KEY);
-        return TRANSLATION_PROVIDERS.find((provider) => provider.value === value)?.value ?? 'azure';
+        const stored: unknown = await api.get(TOOL_CONFIG_KEY);
+        if (stored !== undefined && stored !== null) return mergeToolConfig(stored);
+        const [provider, azure] = await Promise.all([api.get(LEGACY_TRANSLATION_PROVIDER_KEY), api.get(LEGACY_AZURE_TRANSLATOR_KEY)]);
+        return mergeToolConfig({ connectedServices: { provider, azure } });
     } catch (error) {
-        console.error('Error reading the translation service:', error);
-        return 'azure';
+        console.error('Error reading the settings:', error);
+        return mergeToolConfig(undefined);
     }
 }
 
 /**
- * Remembers the chosen machine translation service.
+ * Saves the Settings panel's values, replacing the stored ones.
  *
- * @param provider - The service.
- * @throws When PPTB can't save the setting.
+ * @param config - The settings to store.
+ * @throws When PPTB isn't available or the save fails, so the Settings panel can say so.
  */
-export async function saveTranslationProvider(provider: TranslationProvider): Promise<void> {
-    if (!window.toolboxAPI?.settings) return;
-    await window.toolboxAPI.settings.set(TRANSLATION_PROVIDER_KEY, provider);
-}
-
-/** The tool-settings key of the Azure AI Translator connection. */
-export const AZURE_TRANSLATOR_KEY = 'translation.azure';
-
-/** The Azure AI Translator connection, as entered in the settings' Connected Services tab. */
-export interface AzureTranslatorSettings {
-    /** The Text Translation endpoint, for example `https://api.cognitive.microsofttranslator.com`. */
-    endpoint: string;
-    /** The resource's region, for example `westeurope`; empty for a single-service global resource. */
-    region: string;
-    /** A key of the resource. Stored unencrypted in the PPTB tool settings. */
-    key: string;
-}
-
-/** The default Azure AI Translator connection: the global endpoint, no region, no key. */
-export const DEFAULT_AZURE_TRANSLATOR: AzureTranslatorSettings = {
-    endpoint: 'https://api.cognitive.microsofttranslator.com',
-    region: '',
-    key: '',
-};
-
-/**
- * Reads the Azure AI Translator connection.
- *
- * @returns The saved values, each falling back to {@link DEFAULT_AZURE_TRANSLATOR}.
- */
-export async function readAzureTranslatorSettings(): Promise<AzureTranslatorSettings> {
-    if (!window.toolboxAPI?.settings) return DEFAULT_AZURE_TRANSLATOR;
-    try {
-        const value: unknown = await window.toolboxAPI.settings.get(AZURE_TRANSLATOR_KEY);
-        const stored = (value && typeof value === 'object' ? value : {}) as Partial<Record<keyof AzureTranslatorSettings, unknown>>;
-        const text = (field: keyof AzureTranslatorSettings) =>
-            typeof stored[field] === 'string' ? (stored[field] as string) : DEFAULT_AZURE_TRANSLATOR[field];
-        return { endpoint: text('endpoint') || DEFAULT_AZURE_TRANSLATOR.endpoint, region: text('region'), key: text('key') };
-    } catch (error) {
-        console.error('Error reading the Azure AI Translator settings:', error);
-        return DEFAULT_AZURE_TRANSLATOR;
-    }
-}
-
-/**
- * Saves the Azure AI Translator connection (trimmed).
- *
- * @param settings - The endpoint, region and key.
- * @throws When PPTB can't save the setting.
- */
-export async function saveAzureTranslatorSettings(settings: AzureTranslatorSettings): Promise<void> {
-    if (!window.toolboxAPI?.settings) return;
-    await window.toolboxAPI.settings.set(AZURE_TRANSLATOR_KEY, {
-        endpoint: settings.endpoint.trim(),
-        region: settings.region.trim(),
-        key: settings.key.trim(),
-    });
+export async function saveToolConfig(config: ToolConfig): Promise<void> {
+    const api = window.toolboxAPI?.settings;
+    if (!api) throw new Error('Settings can only be saved inside Power Platform ToolBox.');
+    await api.set(TOOL_CONFIG_KEY, { ...config });
 }

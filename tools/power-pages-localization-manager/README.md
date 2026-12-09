@@ -116,8 +116,7 @@ you confirm a dialog that names the site, the snippet and the language (for Dele
 | Updates the name of every language version of a snippet | `mspp_contentsnippet` | **Rename**, after a warning that templates referencing the old name stop working; the dialog lists every record |
 | **Deletes** content snippet records (permanent) | `mspp_contentsnippet` | **Delete** on the record page, for that record; or **Delete** in the Records view's command bar, for the checked records. The confirmation lists every record; records are deleted one at a time and the delete stops at the first error |
 | Remembers the selected site | PPTB tool settings (`site.lastSelected.<connectionId>`) | When you select a site |
-| Remembers the translation service | PPTB tool settings (`translation.provider`) | When **Save** is clicked after choosing one in Settings, Connected Services, **Translation Services** |
-| Remembers the Azure AI Translator connection (endpoint, region, **key, unencrypted**) | PPTB tool settings (`translation.azure`) | When **Save** is clicked in the settings panel (it appears once a value was changed) |
+| Saves the Settings panel's values as one value: the translation service and the Azure AI Translator connection (endpoint, region, **key, unencrypted**) | PPTB tool settings (`toolConfig`; values saved by earlier versions under `translation.provider` and `translation.azure` are read once and saved here) | When **Save** is clicked in the settings panel (it appears once a value was changed) |
 | Writes an Excel workbook (.xlsx) | The file you pick in PPTB's save dialog | **Export to Excel**; cancelling the dialog writes nothing |
 
 Nothing is written when the tool loads; records are deleted only through **Delete** and its confirmation, and the tool never deactivates records. Changes appear on the
@@ -145,13 +144,15 @@ to a Dataverse environment, and reopen the tool tab after each rebuild.
 ```text
 src/
 ├── main.tsx         # FluentProvider following the PPTB theme; renders components/apps/App.tsx
+├── config/          # the tool's settings (ToolConfig): bundled defaults, mergeToolConfig, toolConfigEquals
 ├── core/            # pure TypeScript: grouping, statuses, filters, validation, diff, error messages
 ├── services/        # dataverseAPI / toolboxAPI adapters: languages, sites, snippets, settings, notifications
-├── hooks/           # state: connection, environment languages, sites, site content, snippet actions, theme
+├── hooks/           # state: connection, environment languages, sites, site content, snippet actions, theme,
+│                    # tool settings (useToolSettings) and the Settings panel's draft (useSettingsDraft)
 ├── components/      # apps/App.tsx wires the hooks; languages/, layout/, snippets/ and shared/ are presentational
 ├── styles/          # one makeStyles hook file per component
 └── types/
-test/                # vitest for src/core
+test/                # vitest for src/core, and the settings' load, merge and save
 ```
 
 ### Data sources

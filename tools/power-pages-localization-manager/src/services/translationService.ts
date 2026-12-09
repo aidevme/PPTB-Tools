@@ -1,5 +1,5 @@
 import { protectLiquid, restoreLiquid } from '../core/liquid';
-import { readAzureTranslatorSettings } from './settingsService';
+import { loadToolConfig } from './settingsService';
 
 /** The global Azure Translator endpoint (Text translation v3.0). */
 export const TRANSLATOR_ENDPOINT = 'https://api.cognitive.microsofttranslator.com';
@@ -148,7 +148,7 @@ export async function translateTexts(
  * @param from - The source language as a culture code, for example `en-US`; `null` to let Translator detect it.
  * @param to - The target languages as culture codes, for example `['fr-FR', 'zh-CN']`.
  * @param credentials - The Translator resource; defaults to the one saved in the settings' Connected Services tab
- * ({@link readAzureTranslatorSettings}).
+ * (`connectedServices.azure` in the saved settings, {@link loadToolConfig}).
  * @returns The translation per target culture code, as given in `to`.
  * @throws As {@link translateTexts} does, when a culture code is empty, and when no key is saved in the settings.
  */
@@ -167,7 +167,7 @@ export async function translateSnippetValue(
     if (!value.trim()) return Object.fromEntries(targets.map(({ code }) => [code, value]));
     const prepared = protectLiquid(value, isHtml);
     if (!credentials) {
-        const saved = await readAzureTranslatorSettings();
+        const saved = (await loadToolConfig()).connectedServices.azure;
         if (!saved.key) throw new Error('No Azure AI Translator key: add it in Settings, Connected Services.');
         credentials = saved;
     }

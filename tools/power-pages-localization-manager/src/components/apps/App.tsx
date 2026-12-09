@@ -10,6 +10,7 @@ import {
     useSites,
     useSnippetActions,
     useStagedReveal,
+    useToolSettings,
 } from '../../hooks';
 import { isHostAvailable } from '../../services';
 import { useAppStyles } from '../../styles';
@@ -60,6 +61,7 @@ export function App() {
     const [statusName, setStatusName] = useState<string | null>(null);
     const [focusName, setFocusName] = useState<{ name: string } | null>(null);
     const [settingsOpen, setSettingsOpen] = useState(false);
+    const { toolSettings, loaded: settingsLoaded, saveToolSettings } = useToolSettings();
     const site = sites.selectedSite;
     // The selected site's data model (from its site record). Portal languages and Content snippets show nothing for a
     // standard site; an unknown data model is treated as enhanced, since the sites are listed from the mspp_* tables.
@@ -108,7 +110,13 @@ export function App() {
     return (
         <div className={styles.root}>
             <Header connection={connection} busy={busy} onRefresh={refresh} onOpenSettings={() => setSettingsOpen(true)} />
-            <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+            <SettingsPanel
+                open={settingsOpen}
+                onClose={() => setSettingsOpen(false)}
+                settings={toolSettings}
+                loaded={settingsLoaded}
+                onSave={saveToolSettings}
+            />
             {isLoading ? (
                 <Spinner label="Connecting…" />
             ) : !isHostAvailable() ? (

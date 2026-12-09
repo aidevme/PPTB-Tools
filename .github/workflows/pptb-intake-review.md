@@ -8,8 +8,11 @@ on:
         description: Tool folder under tools/ to review
         required: true
         type: choice
+        # One entry per tool folder under tools/ (each has its own package.json); add new tools here.
         options:
           - dataverse-early-bound-typescript-generator
+          - power-pages-localization-manager
+          - reference-data-migrator
         default: dataverse-early-bound-typescript-generator
 
 permissions:
