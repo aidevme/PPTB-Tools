@@ -9,6 +9,16 @@ inside PPTB, and is meant to read and write that tool's schema and data files.
 > **Status: in development.** The start page, **Create schema**, **Export data** and **Import data** are built; Import
 > data hasn't been tested against a live environment yet. The full design is in [FUNCTIONAL-DESIGN.md](FUNCTIONAL-DESIGN.md).
 
+## Screenshots
+
+The start page in the light theme, connected to a source and a target environment:
+
+![The Reference Data Migrator start page in the light theme: the header shows the Source and Target environment badges, and three cards offer Create schema, Export data and Import data as steps 1 to 3](https://raw.githubusercontent.com/aidevme/PPTB-Tools/main/assets/reference-data-migrator/start-page.png)
+
+The same page in the dark theme:
+
+![The Reference Data Migrator start page in the dark theme, with the same header badges and the three task cards](https://raw.githubusercontent.com/aidevme/PPTB-Tools/main/assets/reference-data-migrator/start-page-dark.png)
+
 ## Features
 
 - **Start page:** "What would you like to do?" with one large card per task (**Create schema**, **Export data**,
