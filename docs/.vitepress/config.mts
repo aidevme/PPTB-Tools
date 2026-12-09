@@ -37,6 +37,7 @@ export default defineConfig({
                             text: "Document templates",
                             link: "/templates/",
                             items: [
+                                { text: "Changelog Style Guide", link: "/templates/CHANGELOG_STYLE" },
                                 { text: "Developer Guide Style Guide", link: "/templates/DEVELOPER_STYLE" },
                                 { text: "Refactoring Style Guide", link: "/templates/REFACTORING_STYLE" },
                                 { text: "Writing Style Guide", link: "/templates/WRITING_STYLE" },
@@ -124,6 +125,13 @@ export default defineConfig({
                                     collapsed: true,
                                     items: [
                                         { text: "SettingsPanel", link: "/pptb-tools/dataverse-early-bound-typescript-generator/components/panels/settings-panel" },
+                                    ],
+                                },
+                                {
+                                    text: "Popovers",
+                                    collapsed: true,
+                                    items: [
+                                        { text: "CustomTemplatesPopover", link: "/pptb-tools/dataverse-early-bound-typescript-generator/components/popovers/custom-templates-popover" },
                                     ],
                                 },
                                 {

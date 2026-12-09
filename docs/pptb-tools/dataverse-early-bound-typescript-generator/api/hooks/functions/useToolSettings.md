@@ -2,7 +2,7 @@
 
 > **useToolSettings**(`__namedParameters`): `object`
 
-Defined in: [hooks/useToolSettings.ts:21](https://github.com/aidevme/PPTB-Tools/blob/a52eb34c296874a3eb2f07933e3e46daf95bb2f7/tools/dataverse-early-bound-typescript-generator/src/hooks/useToolSettings.ts#L21)
+Defined in: [hooks/useToolSettings.ts:21](https://github.com/aidevme/PPTB-Tools/blob/main/tools/dataverse-early-bound-typescript-generator/src/hooks/useToolSettings.ts#L21)
 
 The tool config: Settings-panel values and saved projects. Holds the bundled defaults until the saved values
 have loaded, and saves every change through PPTB's settings.
@@ -19,8 +19,8 @@ have loaded, and saves every change through PPTB's settings.
 
 > **changeSetting**: (`key`, `checked`) => `Promise`\<`void`\>
 
-The Preview card's switches (Delete orphaned files, Skip and Rename duplicated identifier(s)): each saves
-its key in the tool config, like the Settings panel.
+The Preview card's tool-setting switches (Delete orphaned files, Skip and Rename duplicated identifier(s)): each
+saves its key in the tool config, like the Settings panel. The custom enum template is per project.
 
 #### Parameters
 

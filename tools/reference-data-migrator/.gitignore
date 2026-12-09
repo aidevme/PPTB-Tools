@@ -1,0 +1,4 @@
+# Local test output: export packages, import logs and schemas read from a real environment.
+ImportDataDetail.log
+data.zip
+test_data_schema.xml

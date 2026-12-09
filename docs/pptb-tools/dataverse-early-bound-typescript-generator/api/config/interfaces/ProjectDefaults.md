@@ -1,6 +1,6 @@
 # Interface: ProjectDefaults
 
-Defined in: [config/index.ts:32](https://github.com/aidevme/PPTB-Tools/blob/a52eb34c296874a3eb2f07933e3e46daf95bb2f7/tools/dataverse-early-bound-typescript-generator/src/config/index.ts#L32)
+Defined in: [config/index.ts:32](https://github.com/aidevme/PPTB-Tools/blob/main/tools/dataverse-early-bound-typescript-generator/src/config/index.ts#L32)
 
 Options a new project starts with: applied when a project folder without `.dataverse-gen.json` is opened.
 Projects that already have the file keep their own values. Same meaning as the matching
@@ -8,11 +8,22 @@ Projects that already have the file keep their own values. Same meaning as the m
 
 ## Properties
 
+### customEnumTemplate
+
+> **customEnumTemplate**: `boolean`
+
+Defined in: [config/index.ts:42](https://github.com/aidevme/PPTB-Tools/blob/main/tools/dataverse-early-bound-typescript-generator/src/config/index.ts#L42)
+
+Default for the project's custom enum template (`pptbEarlyBoundGenerator.customEnumTemplate`): unlike the other
+options, it only fills in a project whose `.dataverse-gen.json` has no value, and never replaces one.
+
+***
+
 ### generateEntityTypes
 
 > **generateEntityTypes**: `boolean`
 
-Defined in: [config/index.ts:35](https://github.com/aidevme/PPTB-Tools/blob/a52eb34c296874a3eb2f07933e3e46daf95bb2f7/tools/dataverse-early-bound-typescript-generator/src/config/index.ts#L35)
+Defined in: [config/index.ts:35](https://github.com/aidevme/PPTB-Tools/blob/main/tools/dataverse-early-bound-typescript-generator/src/config/index.ts#L35)
 
 ***
 
@@ -20,7 +31,7 @@ Defined in: [config/index.ts:35](https://github.com/aidevme/PPTB-Tools/blob/a52e
 
 > **generateFormContext**: `boolean`
 
-Defined in: [config/index.ts:36](https://github.com/aidevme/PPTB-Tools/blob/a52eb34c296874a3eb2f07933e3e46daf95bb2f7/tools/dataverse-early-bound-typescript-generator/src/config/index.ts#L36)
+Defined in: [config/index.ts:36](https://github.com/aidevme/PPTB-Tools/blob/main/tools/dataverse-early-bound-typescript-generator/src/config/index.ts#L36)
 
 ***
 
@@ -28,7 +39,7 @@ Defined in: [config/index.ts:36](https://github.com/aidevme/PPTB-Tools/blob/a52e
 
 > **generateIndex**: `boolean`
 
-Defined in: [config/index.ts:37](https://github.com/aidevme/PPTB-Tools/blob/a52eb34c296874a3eb2f07933e3e46daf95bb2f7/tools/dataverse-early-bound-typescript-generator/src/config/index.ts#L37)
+Defined in: [config/index.ts:37](https://github.com/aidevme/PPTB-Tools/blob/main/tools/dataverse-early-bound-typescript-generator/src/config/index.ts#L37)
 
 ***
 
@@ -36,6 +47,6 @@ Defined in: [config/index.ts:37](https://github.com/aidevme/PPTB-Tools/blob/a52e
 
 > **outputRoot**: `string`
 
-Defined in: [config/index.ts:34](https://github.com/aidevme/PPTB-Tools/blob/a52eb34c296874a3eb2f07933e3e46daf95bb2f7/tools/dataverse-early-bound-typescript-generator/src/config/index.ts#L34)
+Defined in: [config/index.ts:34](https://github.com/aidevme/PPTB-Tools/blob/main/tools/dataverse-early-bound-typescript-generator/src/config/index.ts#L34)
 
 `output.outputRoot`: output folder, relative to the project folder.

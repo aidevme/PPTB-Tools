@@ -36,7 +36,8 @@ Where the values apply: all projects.
 | --- | --- | --- |
 | Ask before generating | Off | Asks for confirmation before Generate writes, naming the output folder and how many files will be created and overwritten. Overwrites can't be undone. |
 | Generate templates | On | Generate writes dataverse-gen's seven EJS templates to your project's `templateRoot` folder (`_templates` by default), overwriting edited copies. Turn it off to stop writing them; copies already there are left as they are. |
-| Rename duplicated identifier(s) | Off | Renames later duplicate enum members to `<Name>_<Value>` (for example `InProgress_700970000`), so files with duplicate identifiers compile. Code using a renamed member must use the new name. Changing it needs a new preview. Same switch as **Rename duplicated identifier(s)** next to the Generate button. |
+| Rename duplicated identifier(s) | Off | Renames later duplicate enum members to `<Name>_<Value>` (for example `InProgress_700970000`), so files with duplicate identifiers compile. Code using a renamed member must use the new name. Changing it needs a new preview. Same switch as **Rename duplicated identifier(s)** next to the Generate button. A project with **Custom enum template** on renames duplicates even while this is off. |
+| Custom enum template | Off | The global default for every project whose `.dataverse-gen.json` doesn't set its own value yet; it never replaces a project's value. Each project turns it on or off on the Options card or next to the Generate button. With it on, duplicates are renamed like **Rename duplicated identifier(s)**, and Generate writes a custom `enum.ejs` to `templateRoot` in place of dataverse-gen's (replacing an edited copy), so the dataverse-gen CLI writes the same names; the CLI only gets it while **Generate templates** is on. See [Troubleshooting](./troubleshooting.md#the-custom-enum-template). |
 | Skip duplicated identifier(s) | Off | Generate doesn't write files that declare the same name twice (two choice labels that become the same enum member, so the file won't compile). An existing copy on disk stays as it is. When off, these files are written and only reported. This is the same switch as **Skip duplicated identifier(s)** next to the Generate button. See [Troubleshooting](./troubleshooting.md#duplicate-identifiers). |
 | Delete orphaned files | Off | Generate also deletes generated files the current selection no longer produces, after you confirm the list. Deletion is permanent. This is the same switch as **Delete orphaned files** next to the Generate button, so the two stay in sync. |
 
@@ -51,7 +52,14 @@ its output, and the next Generate overwrites them. See [What gets generated](./w
 
 ## Advanced
 
-For settings most projects never need to change. It has no settings yet.
+Details most projects never need. Nothing to set here yet.
+
+**PPTB tool settings** shows, read-only and as JSON, everything Power Platform ToolBox has saved for this tool on
+this installation: the saved settings (`toolConfig`), your saved projects, and the project folder last used with
+each connection (`projectFolders`, `lastProjectFolder`). It's useful when something behaves unexpectedly or for a
+bug report. Click **Copy** to copy the JSON to the clipboard, for example to paste into a bug report, or
+**Refresh** to read it again. Unsaved changes in the panel aren't included, and PPTB doesn't say
+where it stores the file, so no path is shown. Outside PPTB it shows a message instead.
 
 ## Saving
 
@@ -65,4 +73,4 @@ For settings most projects never need to change. It has no settings yet.
 
 Settings are saved in PPTB's per-tool settings for this tool, so they apply to every connection and
 project on this installation. Your saved projects and the last project folder used with each connection are kept
-there too. The defaults are built into the tool.
+there too. The defaults are built into the tool. To see what's saved, open **Advanced → PPTB tool settings**.

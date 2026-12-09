@@ -1,10 +1,22 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { MessageBar, MessageBarBody, MessageBarTitle, ProgressBar, Text, mergeClasses } from '@fluentui/react-components';
-import { Footer, GenerateConfirmationDialogs, Header, LoadProjectDialog, ProjectFormDialog, OptionsCard, PreviewCard, ProjectCard, SelectionCard, SettingsPanel, WorkflowProgress, computeWorkflowSteps, type NewProject, type ProjectOpenTarget, type SelectionKind } from '..';
-import { useAutoHideFooter, useConnection, useEnvironmentMetadata, usePlanState, usePreviewGenerate, useProject, useStickyBarHeights, useToolSettings } from '../../hooks';
+import { ConfirmationDialog, Footer, GenerateConfirmationDialogs, Header, LoadProjectDialog, ProjectFormDialog, OptionsCard, PreviewCard, ProjectCard, SelectionCard, SettingsPanel, WorkflowProgress, computeWorkflowSteps, type NewProject, type ProjectOpenTarget, type SelectionKind } from '..';
+import {
+    useAutoHideFooter,
+    useConnection,
+    useCustomEnumTemplateConfirmation,
+    useEnvironmentMetadata,
+    usePlanState,
+    usePreviewGenerate,
+    useProject,
+    useStickyBarHeights,
+    useToolSettings,
+} from '../../hooks';
+import { projectCustomEnumTemplate, projectCustomTemplates, withProjectCustomEnumTemplate, withProjectCustomTemplates } from '../../core';
 import { PptbFileSink, PptbMetadataProvider, connectionKey, pendingWriteCount, reportError } from '../../services';
 import { useAppStyles } from '../../styles';
-import { FOOTER_AUTO_HIDE_MS, FOOTER_SLIDE_OUT_MS } from '../layout/Footer.const';
+import { FOOTER_AUTO_HIDE_MS, FOOTER_SLIDE_OUT_MS } from '../layout/Layout.const';
+import { EDITED_ENUM_TEMPLATE_CONFIRM, EDITED_ENUM_TEMPLATE_TITLE, editedEnumTemplateMessage } from '../shared/settingsInfo';
 
 /**
  * Top-level orchestration. The state lives in hooks (`hooks/`): the tool config (`useToolSettings`), the project
@@ -46,6 +58,12 @@ export default function App() {
         resetPlan,
         markPlanStale,
     });
+    // The open project's custom enum template (its .dataverse-gen.json, saved by Generate). The proposal and the Preview
+    // card switch ask first when they'd replace an edited enum.ejs; updateConfig marks the preview stale.
+    const projectUsesCustomEnumTemplate = projectCustomEnumTemplate(config) ?? toolSettings.projectDefaults.customEnumTemplate;
+    const customEnumTemplate = useCustomEnumTemplateConfirmation(plan, toolSettings.generateTemplates, (checked) =>
+        updateConfig(withProjectCustomEnumTemplate(config, checked)),
+    );
     const selected = useMemo<Record<SelectionKind, string[]>>(
         () => ({ entities: config.entities ?? [], actions: config.actions ?? [], functions: config.functions ?? [] }),
         [config],
@@ -131,6 +149,7 @@ export default function App() {
                 onOpenChange={setSettingsOpen}
                 settings={toolSettings}
                 onSave={saveToolSettings}
+                onCopyText={(text, label) => void copyPath(text, label)}
             />
             <ProjectFormDialog
                 open={newProjectOpen}
@@ -146,6 +165,7 @@ export default function App() {
                 onLoad={openSavedProject}
                 onDelete={deleteProject}
                 onEdit={editProject}
+                onCopy={saveNewProject}
                 onBrowseLocation={pickProjectLocation}
             />
             <main className={styles.main}>
@@ -218,7 +238,14 @@ export default function App() {
                     onEnsureOperations={ensureOperations}
                     rowLimit={toolSettings.general.selectionRowLimit}
                 />
-                <OptionsCard step={steps[2]} config={config} disabled={!canSelect || busy} onChange={updateConfig} />
+                <OptionsCard
+                    step={steps[2]}
+                    config={config}
+                    disabled={!canSelect || busy}
+                    onChange={updateConfig}
+                    customEnumTemplate={projectUsesCustomEnumTemplate}
+                    onCustomEnumTemplateChange={customEnumTemplate.request}
+                />
                 <PreviewCard
                     step={steps[3]}
                     plan={plan}
@@ -236,6 +263,13 @@ export default function App() {
                         onSkipDuplicatesChange: (checked) => void changeSetting('skipDuplicateIdentifiers', checked),
                         renameDuplicates: toolSettings.renameDuplicateIdentifiers,
                         onRenameDuplicatesChange: (checked) => void changeSetting('renameDuplicateIdentifiers', checked),
+                        customEnumTemplate: projectUsesCustomEnumTemplate,
+                        generateTemplates: toolSettings.generateTemplates,
+                        onCustomEnumTemplateChange: customEnumTemplate.request,
+                        customTemplates: projectCustomTemplates(config),
+                        // Not used for generating yet, so changing them keeps the preview current.
+                        onCustomTemplatesChange: (selection) => updateConfig(withProjectCustomTemplates(config, selection), { markStale: false }),
+                        customTemplatesDisabled: !projectRoot,
                     }}
                     onGenerate={startGenerate}
                     onCopyText={(text, label) => void copyPath(text, label)}
@@ -250,6 +284,14 @@ export default function App() {
                 generateOpen={confirmGenerateOpen}
                 onConfirmGenerate={confirmGenerate}
                 onCancelGenerate={cancelGenerate}
+            />
+            <ConfirmationDialog
+                open={customEnumTemplate.pendingPath !== null}
+                title={EDITED_ENUM_TEMPLATE_TITLE}
+                message={editedEnumTemplateMessage(customEnumTemplate.pendingPath ?? '')}
+                confirmLabel={EDITED_ENUM_TEMPLATE_CONFIRM}
+                onConfirm={customEnumTemplate.confirm}
+                onCancel={customEnumTemplate.cancel}
             />
             <div
                 ref={footerRef}

@@ -7,7 +7,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { FluentProvider, webLightTheme } from '@fluentui/react-components';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { applyProjectDefaults, mergeToolConfig, toolConfig, toolConfigEquals, type ProjectEntry, type ToolConfig } from '../src/config';
-import { createDefaultConfig } from '../src/core';
+import { createDefaultConfig, projectCustomEnumTemplate, withProjectCustomEnumTemplate } from '../src/core';
 import { loadToolConfig, saveToolConfig } from '../src/services/settings';
 import { DATAVERSE_GEN_TEMPLATES } from '../src/services/dataverseGenTemplates';
 import { version as toolVersion } from '../package.json';
@@ -31,6 +31,7 @@ function installSettingsStub(stored: Record<string, unknown> = {}) {
     (window as unknown as { toolboxAPI: unknown }).toolboxAPI = {
         settings: {
             get: async (key: string) => store[key],
+            getAll: async () => ({ ...store }),
             set: async (key: string, value: unknown) => {
                 store[key] = value;
             },
@@ -58,7 +59,7 @@ describe('tool config', () => {
             skipDuplicateIdentifiers: false,
             renameDuplicateIdentifiers: false,
             generateTemplates: true,
-            projectDefaults: { outputRoot: './src/dataverse-gen', generateEntityTypes: true, generateFormContext: false, generateIndex: true },
+            projectDefaults: { outputRoot: './src/dataverse-gen', generateEntityTypes: true, generateFormContext: false, generateIndex: true, customEnumTemplate: false },
             projects: [],
         });
     });
@@ -92,6 +93,12 @@ describe('tool config', () => {
         expect(mergeToolConfig({}).generateTemplates).toBe(true);
     });
 
+    it('drops a tool-wide customEnumTemplate saved before it became a project setting (Amendment 2)', () => {
+        const merged = mergeToolConfig({ customEnumTemplate: true });
+        expect('customEnumTemplate' in merged).toBe(false);
+        expect(merged.projectDefaults.customEnumTemplate).toBe(false);
+    });
+
     it('reads renameDuplicateIdentifiers only when it is a boolean', () => {
         expect(mergeToolConfig({ renameDuplicateIdentifiers: true }).renameDuplicateIdentifiers).toBe(true);
         expect(mergeToolConfig({ renameDuplicateIdentifiers: 'yes' }).renameDuplicateIdentifiers).toBe(false);
@@ -111,14 +118,34 @@ describe('tool config', () => {
 
     it('applies project defaults to a new project config, keeping everything else', () => {
         const base = { ...createDefaultConfig(), entities: ['account'], output: { outputRoot: './src/dataverse-gen', fileSuffix: '.d.ts' } };
-        const applied = applyProjectDefaults(base, { outputRoot: './types', generateEntityTypes: false, generateFormContext: true, generateIndex: false });
+        const applied = applyProjectDefaults(base, { outputRoot: './types', generateEntityTypes: false, generateFormContext: true, generateIndex: false, customEnumTemplate: false });
         expect(applied).toEqual({
             ...base,
             generateEntityTypes: false,
             generateFormContext: true,
             generateIndex: false,
             output: { outputRoot: './types', fileSuffix: '.d.ts' },
+            pptbEarlyBoundGenerator: { customEnumTemplate: false },
         });
+    });
+
+    it("fills in the custom enum template default only when the project has no value (spec 001, Amendment 2)", () => {
+        const defaults = { ...toolConfig.projectDefaults, customEnumTemplate: true };
+        // No value in the file: the default is filled in.
+        expect(projectCustomEnumTemplate(applyProjectDefaults(createDefaultConfig(), defaults))).toBe(true);
+        // A value in the file is kept, whatever the default.
+        const own = withProjectCustomEnumTemplate(createDefaultConfig(), false);
+        expect(projectCustomEnumTemplate(applyProjectDefaults(own, defaults))).toBe(false);
+        expect(projectCustomEnumTemplate(applyProjectDefaults(withProjectCustomEnumTemplate(createDefaultConfig(), true), toolConfig.projectDefaults))).toBe(true);
+        // Other keys in the tool's object survive.
+        const withOther = { ...createDefaultConfig(), pptbEarlyBoundGenerator: { later: 1 } };
+        expect(applyProjectDefaults(withOther, defaults).pptbEarlyBoundGenerator).toEqual({ later: 1, customEnumTemplate: true });
+    });
+
+    it('reads projectDefaults.customEnumTemplate only when it is a boolean, defaulting to false', () => {
+        expect(mergeToolConfig({ projectDefaults: { customEnumTemplate: true } }).projectDefaults.customEnumTemplate).toBe(true);
+        expect(mergeToolConfig({ projectDefaults: { customEnumTemplate: 'yes' } }).projectDefaults.customEnumTemplate).toBe(false);
+        expect(toolConfig.projectDefaults.customEnumTemplate).toBe(false);
     });
 
     it('fills in fields that projects saved before versions were recorded lack', () => {
@@ -158,12 +185,16 @@ describe('settings panel', () => {
         root = undefined;
     });
 
-    async function render(settings: ToolConfig, onSave: (s: ToolConfig) => Promise<void>, onOpenChange = vi.fn()) {
+    async function render(settings: ToolConfig, onSave: (s: ToolConfig) => Promise<void>, onOpenChange = vi.fn(), onCopyText?: (text: string, label: string) => void) {
         container = document.body.appendChild(document.createElement('div'));
         root = createRoot(container);
         await act(async () => {
             root!.render(
-                createElement(FluentProvider, { theme: webLightTheme }, createElement(SettingsPanel, { open: true, onOpenChange, settings, onSave })),
+                createElement(
+                    FluentProvider,
+                    { theme: webLightTheme },
+                    createElement(SettingsPanel, { open: true, onOpenChange, settings, onSave, onCopyText }),
+                ),
             );
         });
         return onOpenChange;
@@ -228,7 +259,7 @@ describe('settings panel', () => {
 
         await click(button('Save'));
         expect(onSave).toHaveBeenCalledWith(
-            settingsWith({ projectDefaults: { outputRoot: './types', generateEntityTypes: true, generateFormContext: true, generateIndex: true } }),
+            settingsWith({ projectDefaults: { outputRoot: './types', generateEntityTypes: true, generateFormContext: true, generateIndex: true, customEnumTemplate: false } }),
         );
     });
 
@@ -334,6 +365,23 @@ describe('settings panel', () => {
         expect(onSave).toHaveBeenCalledWith(settingsWith({ skipDuplicateIdentifiers: true }));
     });
 
+    it('saves the global Custom enum template default from Generate & files without asking (Amendment 2)', async () => {
+        const onSave = vi.fn(async () => {});
+        await render(toolConfig, onSave);
+        await openTab('Options');
+        // Only the global default is in Settings, under Duplicate identifiers; each project's value is on its Options card.
+        expect(control('Custom enum template')).toBeUndefined();
+        await openTab('Generate & files');
+        await click(control('Custom enum template'));
+        // Rename is its own switch: the custom template doesn't turn it on here.
+        expect(control('Rename duplicated identifier(s)').checked).toBe(false);
+        expect(control('Rename duplicated identifier(s)').disabled).toBe(false);
+        expect(control('Custom enum template').checked).toBe(true);
+        await click(button('Save'));
+        expect(document.body.textContent).not.toContain('Replace your edited enum.ejs?');
+        expect(onSave).toHaveBeenCalledWith(settingsWith({ projectDefaults: { ...toolConfig.projectDefaults, customEnumTemplate: true } }));
+    });
+
     it('searches across all tabs', async () => {
         await render(toolConfig, vi.fn(async () => {}));
         const search = document.querySelector('input[aria-label="Search settings"]') as HTMLInputElement;
@@ -351,6 +399,7 @@ describe('settings panel', () => {
         const onSave = vi.fn(async () => {});
         const custom = settingsWith({
             deleteOrphanedFiles: true,
+            projectDefaults: { ...toolConfig.projectDefaults, customEnumTemplate: true },
             general: { ...toolConfig.general, recentProjectCount: 7 },
             projects: [PROJECT],
         });
@@ -390,6 +439,83 @@ describe('settings panel', () => {
         await click(button('Save'));
         expect(onOpenChange).not.toHaveBeenCalledWith(false);
         expect(document.body.textContent).toContain('Could not save the settings: disk full');
+    });
+
+    describe('Advanced tab: stored tool settings', () => {
+        /** Lets the viewer's getAll() call settle and its state render. */
+        const settle = () => act(async () => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+        const storedRegion = () => document.querySelector('[role="region"][aria-label="Stored tool settings"]');
+
+        it('shows what PPTB has stored for the tool as JSON, read-only', async () => {
+            installSettingsStub({ lastProjectFolder: '/src/contoso', toolConfig: { deleteOrphanedFiles: true } });
+            await render(toolConfig, vi.fn(async () => {}));
+            await openTab('Advanced');
+            await settle();
+            expect(document.body.textContent).toContain('PPTB tool settings');
+            expect(document.body.textContent).toContain('2 keys · JSON · read-only');
+            expect(storedRegion()?.textContent).toContain('"lastProjectFolder": "/src/contoso"');
+            expect(storedRegion()?.textContent).toContain('"deleteOrphanedFiles": true');
+        });
+
+        it('copies the JSON shown with Copy, which comes before Refresh', async () => {
+            installSettingsStub({ lastProjectFolder: '/src/contoso' });
+            const onCopyText = vi.fn();
+            await render(toolConfig, vi.fn(async () => {}), vi.fn(), onCopyText);
+            await openTab('Advanced');
+            await settle();
+            const labels = Array.from(document.querySelectorAll('button')).map((b) => b.textContent);
+            expect(labels.indexOf('Copy')).toBeGreaterThan(-1);
+            expect(labels.indexOf('Copy')).toBeLessThan(labels.indexOf('Refresh'));
+            await click(button('Copy'));
+            expect(onCopyText).toHaveBeenCalledTimes(1);
+            const [text, label] = onCopyText.mock.calls[0];
+            // The indented JSON shown in the viewer, exactly what PPTB has stored.
+            expect(text).toBe(JSON.stringify({ lastProjectFolder: '/src/contoso' }, null, 2));
+            expect(label).toBe('The stored tool settings');
+        });
+
+        it('has no Copy button without onCopyText', async () => {
+            installSettingsStub({ lastProjectFolder: '/src/contoso' });
+            await render(toolConfig, vi.fn(async () => {}));
+            await openTab('Advanced');
+            await settle();
+            expect(button('Copy')).toBeUndefined();
+            expect(button('Refresh')).toBeDefined();
+        });
+
+        it('reads the settings again on Refresh', async () => {
+            const store = installSettingsStub({ lastProjectFolder: '/src/contoso' });
+            await render(toolConfig, vi.fn(async () => {}));
+            await openTab('Advanced');
+            await settle();
+            store.projectFolders = { 'connection-1': '/src/fabrikam' };
+            await click(button('Refresh'));
+            await settle();
+            expect(document.body.textContent).toContain('2 keys · JSON · read-only');
+            expect(storedRegion()?.textContent).toContain('/src/fabrikam');
+        });
+
+        it('says the settings can only be read inside PPTB', async () => {
+            await render(toolConfig, vi.fn(async () => {}));
+            await openTab('Advanced');
+            await settle();
+            expect(document.body.textContent).toContain('can only be read inside Power Platform ToolBox');
+            expect(storedRegion()).toBeNull();
+        });
+
+        it('shows the error when PPTB fails to read them', async () => {
+            (window as unknown as { toolboxAPI: unknown }).toolboxAPI = {
+                settings: {
+                    getAll: async () => {
+                        throw new Error('settings file locked');
+                    },
+                },
+            };
+            await render(toolConfig, vi.fn(async () => {}));
+            await openTab('Advanced');
+            await settle();
+            expect(document.body.textContent).toContain('Could not read the stored settings: settings file locked');
+        });
     });
 });
 
@@ -465,6 +591,21 @@ describe('new project dialog', () => {
         expect(props.onOpenChange).toHaveBeenCalledWith(false);
     });
 
+    it('says what it does in the title, shows the details when editing, and closes from the title', async () => {
+        const props = await render();
+        expect(document.body.textContent).toContain('Save a project folder so you can open it again later.');
+        expect(document.body.textContent).not.toContain('Version');
+        await click(document.querySelector('button[aria-label="Close"]') as HTMLButtonElement);
+        expect(props.onOpenChange).toHaveBeenCalledWith(false);
+
+        act(() => root?.unmount());
+        container?.remove();
+        await render({ project: PROJECT });
+        expect(document.body.textContent).toContain(`Change the name, description or folder of ${PROJECT.name}.`);
+        expect(document.body.textContent).toContain(`Version ${PROJECT.version}`);
+        expect(document.body.textContent).toContain('Created');
+    });
+
     it('rejects a name that is already used', async () => {
         await render();
         await type(field('Project name') as HTMLInputElement, 'contoso');
@@ -499,7 +640,7 @@ describe('load existing project dialog', () => {
     });
 
     async function render(props: Partial<Parameters<typeof LoadProjectDialog>[0]> = {}) {
-        const all = { open: true, onOpenChange: vi.fn(), projects: [PROJECT, OTHER], onLoad: vi.fn(async () => true), onDelete: vi.fn(async () => {}), onEdit: vi.fn(async () => {}), onBrowseLocation: vi.fn(async () => null), ...props };
+        const all = { open: true, onOpenChange: vi.fn(), projects: [PROJECT, OTHER], onLoad: vi.fn(async () => true), onDelete: vi.fn(async () => {}), onEdit: vi.fn(async () => {}), onCopy: vi.fn(async () => {}), onBrowseLocation: vi.fn(async () => null), ...props };
         container = document.body.appendChild(document.createElement('div'));
         root = createRoot(container);
         await act(async () => {
@@ -510,6 +651,13 @@ describe('load existing project dialog', () => {
 
     const button = (name: string) => Array.from(document.querySelectorAll('button')).find((b) => b.textContent === name) as HTMLButtonElement;
     const click = (element: HTMLElement) => act(async () => element.click());
+    /** Selects Contoso's row and clicks the toolbar's Delete. */
+    const deleteContoso = async () => {
+        await click(Array.from(document.querySelectorAll('tbody tr')).find((r) => r.textContent?.includes('Contoso')) as HTMLElement);
+        await click(Array.from(document.querySelectorAll('[role="toolbar"] button')).find((b) => b.textContent === 'Delete') as HTMLButtonElement);
+    };
+    /** The confirmation's Delete button (the toolbar has one too). */
+    const confirmDeleteButton = () => Array.from(document.querySelectorAll('[role="alertdialog"] button')).find((b) => b.textContent === 'Delete') as HTMLButtonElement;
     const radios = () => Array.from(document.querySelectorAll('input[type="radio"]')) as HTMLInputElement[];
 
     it('lists saved projects by name and loads the chosen one', async () => {
@@ -558,7 +706,10 @@ describe('load existing project dialog', () => {
 
     it('explains when there are no saved projects', async () => {
         await render({ projects: [] });
-        expect(document.body.textContent).toContain('No saved projects yet.');
+        expect(document.body.textContent).toContain('No saved projects yet');
+        expect(document.body.textContent).toContain('Create one with New Project');
+        // No toolbar or table without projects.
+        expect(document.querySelector('[role="toolbar"]')).toBeNull();
         expect(button('Load').disabled).toBe(true);
     });
 
@@ -595,32 +746,29 @@ describe('load existing project dialog', () => {
         expect(names()).toEqual(['Alpha', 'Beta']);
     });
 
-    it('deletes a project after confirmation, without selecting or loading it', async () => {
+    it('deletes the selected project from the toolbar after confirmation, without loading it', async () => {
         const props = await render();
-        const deleteButton = document.querySelector('button[aria-label="Delete Contoso"]') as HTMLButtonElement;
-        expect(deleteButton).not.toBeNull();
-        await click(deleteButton);
+        await deleteContoso();
         // Nothing happens until the user confirms.
         expect(props.onDelete).not.toHaveBeenCalled();
         expect(props.onLoad).not.toHaveBeenCalled();
         expect(document.body.textContent).toContain("Contoso will be removed from your saved projects. Files in /src/contoso aren't touched.");
-        expect(button('Load').disabled).toBe(true);
 
-        await click(button('Delete'));
+        await click(confirmDeleteButton());
         expect(props.onDelete).toHaveBeenCalledWith(PROJECT);
         expect(props.onOpenChange).not.toHaveBeenCalledWith(false);
     });
 
     it('cancels a deletion, and shows an error when it fails', async () => {
         const failing = await render({ onDelete: vi.fn(async () => Promise.reject(new Error('locked'))) });
-        await click(document.querySelector('button[aria-label="Delete Contoso"]') as HTMLButtonElement);
+        await deleteContoso();
         const cancelButtons = () => Array.from(document.querySelectorAll('button')).filter((b) => b.textContent === 'Cancel');
         await click(cancelButtons()[cancelButtons().length - 1]);
         expect(failing.onDelete).not.toHaveBeenCalled();
         expect(document.body.textContent).not.toContain('will be removed');
 
-        await click(document.querySelector('button[aria-label="Delete Contoso"]') as HTMLButtonElement);
-        await click(button('Delete'));
+        await deleteContoso();
+        await click(confirmDeleteButton());
         expect(document.body.textContent).toContain('Could not delete Contoso: locked');
     });
 
@@ -628,21 +776,21 @@ describe('load existing project dialog', () => {
         // Keeps the real open state, so this checks what's rendered rather than only the callback.
         function Host() {
             const [open, setOpen] = useState(true);
-            return createElement(LoadProjectDialog, { open, onOpenChange: setOpen, projects: [PROJECT], onLoad: async () => true, onDelete: async () => {}, onEdit: async () => {}, onBrowseLocation: async () => null });
+            return createElement(LoadProjectDialog, { open, onOpenChange: setOpen, projects: [PROJECT], onLoad: async () => true, onDelete: async () => {}, onEdit: async () => {}, onCopy: async () => {}, onBrowseLocation: async () => null });
         }
         container = document.body.appendChild(document.createElement('div'));
         root = createRoot(container);
         await act(async () => root!.render(createElement(FluentProvider, { theme: webLightTheme }, createElement(Host))));
         const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 400)));
 
-        await click(document.querySelector('button[aria-label="Delete Contoso"]') as HTMLButtonElement);
+        await deleteContoso();
         const cancelButtons = () => Array.from(document.querySelectorAll('button')).filter((b) => b.textContent === 'Cancel');
         await click(cancelButtons()[cancelButtons().length - 1]);
         await settle();
-        expect(document.body.textContent).toContain('Load existing project');
+        expect(document.body.textContent).toContain('Load Existing Project');
 
         await click(button('Cancel'));
         await settle();
-        expect(document.body.textContent).not.toContain('Load existing project');
+        expect(document.body.textContent).not.toContain('Load Existing Project');
     });
 });

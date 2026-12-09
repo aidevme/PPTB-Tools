@@ -1,0 +1,115 @@
+{
+    "name": "power-pages-localization-manager",
+    "version": "0.1.0",
+    "displayName": "Power Pages Localization Manager",
+    "description": "See the languages enabled in a Dataverse environment and manage the content snippets of Power Pages sites: list them with their translation status, create, update and translate them.",
+    "main": "index.html",
+    "author": "AIDEVME Zsolt Zombik",
+    "keywords": [
+        "powerplatform",
+        "dataverse",
+        "toolbox",
+        "pptb",
+        "power-pages",
+        "localization",
+        "translation",
+        "content-snippets",
+        "react",
+        "fluentui"
+    ],
+    "license": "GPL-2.0",
+    "icon": "icon/power-pages-localization-manager-icon.svg",
+    "contributors": [
+        {
+            "name": "Zsolt Zombik"
+        }
+    ],
+    "configurations": {
+        "repository": "https://github.com/aidevme/PPTB-Tools",
+        "readmeUrl": "https://raw.githubusercontent.com/aidevme/PPTB-Tools/main/tools/power-pages-localization-manager/README.md"
+    },
+    "cspExceptions": {
+        "connect-src": [
+            {
+                "domain": "https://api.cognitive.microsofttranslator.com",
+                "exceptionReason": "Sends the source text of a content snippet to **Azure Translator** for a machine translation, when the user clicks **Translate** in the Translate dialog.",
+                "optional": true
+            }
+        ],
+        "img-src": [
+            {
+                "domain": "https://res.cdn.office.net",
+                "exceptionReason": "Loads the Microsoft Fluent **file type icons** (Text and HTML) shown in the content snippet list.",
+                "optional": true
+            },
+            {
+                "domain": "https://flagcdn.com",
+                "exceptionReason": "Loads the **country flags** (Flagpedia's flag CDN) shown next to the environment and site languages.",
+                "optional": true
+            }
+        ]
+    },
+    "features": {
+        "connections": 1,
+        "minAPI": "1.2.7",
+        "enabledForPowerPlatformAPI": false
+    },
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/aidevme/PPTB-Tools.git",
+        "directory": "tools/power-pages-localization-manager"
+    },
+    "engines": {
+        "node": ">=18.0.0"
+    },
+    "scripts": {
+        "build": "tsc && vite build",
+        "dev": "vite",
+        "preview": "vite preview",
+        "watch": "vite build --watch",
+        "test": "vitest run",
+        "test:watch": "vitest",
+        "lint:tsdoc": "eslint src",
+        "validate": "pptb-validate",
+        "finalize-package": "npm shrinkwrap"
+    },
+    "dependencies": {
+        "@fluentui/react-components": "^9.74.4",
+        "@fluentui/react-icons": "^2.0.334",
+        "@fluentui/react-icons-file-type": "^0.0.4",
+        "fflate": "^0.8.3",
+        "js-beautify": "^2.0.3",
+        "prismjs": "^1.30.0",
+        "react": "^18.3.1",
+        "react-dom": "^18.3.1"
+    },
+    "devDependencies": {
+        "@pptb/types": "^1.2.7",
+        "@types/js-beautify": "^1.14.3",
+        "@types/node": "^24.19.2",
+        "@types/prismjs": "^1.26.6",
+        "@types/react": "^18.3.12",
+        "@types/react-dom": "^18.3.1",
+        "@typescript-eslint/parser": "^8.71.2",
+        "@vitejs/plugin-react": "^4.3.4",
+        "eslint": "^10.13.0",
+        "eslint-plugin-tsdoc": "^0.5.4",
+        "typescript": "^5.6.3",
+        "vite": "^7.1.11",
+        "vitest": "^5.0.4"
+    },
+    "overrides": {
+        "tar": "^8.1.5",
+        "eslint-plugin-tsdoc": {
+            "@typescript-eslint/utils": "^8.75.0"
+        },
+        "js-beautify": {
+            "editorconfig": "^4.0.3",
+            "glob": "^15.0.3"
+        }
+    },
+    "files": [
+        "dist",
+        "npm-shrinkwrap.json"
+    ]
+}

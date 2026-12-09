@@ -1,14 +1,28 @@
+/// <reference types="node" />
+// Node types for reading the metadata fixtures from disk; tsconfig keeps them out of src/.
 /**
  * The hooks that hold the app's state (extracted from App.tsx): plan state, tool settings, the project, the
  * environment's lists, and Preview / Generate. Rendered through a probe component with PPTB stubbed.
  */
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { toolConfig, type ProjectEntry, type ToolConfig } from '../src/config';
-import { resolveConfig, type DataverseGenConfig } from '../src/core';
-import { useAsyncAction, useAutoHideFooter, useEnvironmentMetadata, usePlanState, usePreviewGenerate, useProject, useToolSettings, type PlanState } from '../src/hooks';
-import { DATAVERSE_GEN_TEMPLATES, InMemoryFileSink, createWritePlan, type PptbMetadataProvider } from '../src/services';
+import { parseCsdl, resolveConfig, withProjectCustomEnumTemplate, type DataverseGenConfig, type EntityMetadataInput } from '../src/core';
+import {
+    useAsyncAction,
+    useAutoHideFooter,
+    useCustomEnumTemplateConfirmation,
+    useEnvironmentMetadata,
+    usePlanState,
+    usePreviewGenerate,
+    useProject,
+    useToolSettings,
+    type PlanState,
+} from '../src/hooks';
+import { CUSTOM_ENUM_TEMPLATE, DATAVERSE_GEN_TEMPLATES, InMemoryFileSink, createWritePlan, dataverseGenTemplateFiles, type PptbMetadataProvider } from '../src/services';
 import type { EntitySummary, OperationSummary, WritePlan } from '../src/types';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -132,6 +146,17 @@ describe('useToolSettings', () => {
         expect(onPlanStale).toHaveBeenCalledTimes(1);
     });
 
+    it("doesn't mark the plan stale when only the custom enum template default changes (it's per project)", async () => {
+        installSettingsStub();
+        const onPlanStale = vi.fn();
+        const { result } = renderHook(() => useToolSettings({ onError: vi.fn(), onPlanStale }));
+        await flush();
+        const settings = result.current.toolSettings;
+        await act(() => result.current.saveToolSettings({ ...settings, projectDefaults: { ...settings.projectDefaults, customEnumTemplate: true } }));
+        expect(result.current.toolSettings.projectDefaults.customEnumTemplate).toBe(true);
+        expect(onPlanStale).not.toHaveBeenCalled();
+    });
+
     it('adds, edits and deletes saved projects', async () => {
         const store = installSettingsStub();
         const { result } = renderHook(() => useToolSettings({ onError: vi.fn(), onPlanStale: vi.fn() }));
@@ -192,6 +217,16 @@ describe('useProject', () => {
         );
         return { ...hook, setError, resetPlan, markPlanStale };
     }
+
+    it('updates the config without marking the preview stale when asked (Custom Templates)', () => {
+        installSettingsStub();
+        const { result, markPlanStale } = renderProject(new InMemoryFileSink());
+        act(() => result.current.updateConfig({ pptbEarlyBoundGenerator: { customTemplates: { enums: true } } }, { markStale: false }));
+        expect(result.current.config.pptbEarlyBoundGenerator).toEqual({ customTemplates: { enums: true } });
+        expect(markPlanStale).not.toHaveBeenCalled();
+        act(() => result.current.updateConfig({ generateIndex: false }));
+        expect(markPlanStale).toHaveBeenCalledTimes(1);
+    });
 
     it("loads a folder's .dataverse-gen.json, keeps the draft selection, and resets the plan", async () => {
         installSettingsStub();
@@ -444,6 +479,93 @@ describe('usePreviewGenerate', () => {
         expect(await templatesIn(false)).toBe(0);
     });
 
+    describe('with duplicate identifiers (custom enum template, spec 001)', () => {
+        const fixtures = path.join(__dirname, 'fixtures');
+        const edmx = parseCsdl(fs.readFileSync(path.join(fixtures, 'edmx.xml'), 'utf8'));
+        /** The account fixture with accountcategorycode's second option relabelled like its first, so both become PreferredCustomer. */
+        const account = (() => {
+            const json = JSON.parse(fs.readFileSync(path.join(fixtures, 'account-metadata.json'), 'utf8')) as { EntityMetadata: EntityMetadataInput[] };
+            const entity = json.EntityMetadata[0];
+            const attribute = (entity.Attributes as Array<{ LogicalName: string; OptionSet?: { Options: Array<{ Label: { UserLocalizedLabel: { Label: string } } }> } }>).find(
+                (a) => a.LogicalName === 'accountcategorycode',
+            )!;
+            attribute.OptionSet!.Options[1].Label.UserLocalizedLabel.Label = attribute.OptionSet!.Options[0].Label.UserLocalizedLabel.Label;
+            return entity;
+        })();
+        const provider = { getSchemaForSelection: vi.fn(async () => edmx), getEntities: vi.fn(async () => [account]) } as unknown as PptbMetadataProvider;
+
+        /** Previews the account fixture with the tool settings changed by `change` and, unless undefined, the project's custom enum template. */
+        async function previewWith(change: Partial<ToolConfig>, project?: boolean): Promise<WritePlan> {
+            const base: DataverseGenConfig = { entities: ['account'] };
+            const hook = renderHook(() =>
+                usePreviewGenerate({
+                    planState: usePlanState(),
+                    projectRoot: '/src/contoso',
+                    config: project === undefined ? base : withProjectCustomEnumTemplate(base, project),
+                    provider,
+                    sink: new InMemoryFileSink(),
+                    toolSettings: settings(change),
+                    recordProjectGeneration: vi.fn(async () => undefined),
+                    markConfigSaved: vi.fn(),
+                    noteMetadataFallback: vi.fn(),
+                    setError: vi.fn(),
+                }),
+            );
+            let plan: WritePlan | null = null;
+            await act(async () => {
+                plan = await hook.result.current.runPreview();
+            });
+            act(() => root?.unmount());
+            container?.remove();
+            root = undefined;
+            return plan!;
+        }
+        const enumFile = (plan: WritePlan) => plan.files.find((f) => f.relativePath.endsWith('account_accountcategorycode.ts'))!;
+        const enumTemplate = (plan: WritePlan) => plan.files.find((f) => f.relativePath.endsWith('_templates/enum.ejs'));
+
+        it("keeps dataverse-gen's names and enum.ejs by default, flagging the duplicate", async () => {
+            const plan = await previewWith({});
+            expect(enumFile(plan).status).toBe('duplicate');
+            expect(enumFile(plan).content).not.toContain('PreferredCustomer_2');
+            expect(enumTemplate(plan)?.content).toBe(DATAVERSE_GEN_TEMPLATES.find((t) => t.name === 'enum.ejs')!.content);
+        });
+
+        it('plans exactly the default output when the custom enum template is declined (off) (US2)', async () => {
+            const byDefault = await previewWith({});
+            const declined = await previewWith({}, false);
+            const contents = (plan: WritePlan) => plan.files.map((f) => [f.relativePath, f.status, f.content]);
+            expect(contents(declined)).toEqual(contents(byDefault));
+            expect(declined.counts.duplicate).toBeGreaterThan(0);
+        });
+
+        it('renames the duplicate and plans the custom enum.ejs when the custom enum template is on', async () => {
+            const plan = await previewWith({}, true);
+            expect(plan.counts.duplicate).toBe(0);
+            expect(enumFile(plan).content).toContain('  PreferredCustomer = 1,\n  PreferredCustomer_2 = 2,');
+            expect(enumTemplate(plan)?.content).toBe(CUSTOM_ENUM_TEMPLATE);
+            expect(enumTemplate(plan)?.status).toBe('new');
+            // Every other template stays dataverse-gen's.
+            const others = plan.files.filter((f) => f.relativePath.includes('_templates/') && !f.relativePath.endsWith('enum.ejs'));
+            expect(others.map((f) => f.content)).toEqual(DATAVERSE_GEN_TEMPLATES.filter((t) => t.name !== 'enum.ejs').map((t) => t.content));
+        });
+
+        it('still renames, but writes no templates, when Generate templates is off', async () => {
+            const plan = await previewWith({ generateTemplates: false }, true);
+            expect(plan.counts.duplicate).toBe(0);
+            expect(enumFile(plan).content).toContain('PreferredCustomer_2');
+            expect(enumTemplate(plan)).toBeUndefined();
+        });
+
+        it("uses the project's own value over the default, and the default only when the project has none (Amendment 2)", async () => {
+            const defaultOn = { projectDefaults: { ...toolConfig.projectDefaults, customEnumTemplate: true } };
+            expect((await previewWith(defaultOn)).counts.duplicate).toBe(0);
+            expect((await previewWith(defaultOn, false)).counts.duplicate).toBeGreaterThan(0);
+            expect(enumTemplate(await previewWith({}, true))?.content).toBe(CUSTOM_ENUM_TEMPLATE);
+            // A tool-wide value from before the setting moved to the project has no effect.
+            expect((await previewWith({ customEnumTemplate: true } as Partial<ToolConfig>)).counts.duplicate).toBeGreaterThan(0);
+        });
+    });
+
     it('asks before deleting orphaned files', async () => {
         const sink = new InMemoryFileSink({ '/src/contoso/src/dataverse-gen/entities/Old.ts': 'old\n' });
         const plan = await planFor(sink);
@@ -516,5 +638,57 @@ describe('useAutoHideFooter', () => {
         act(() => root?.unmount());
         root = undefined;
         expect(vi.getTimerCount()).toBe(0);
+    });
+});
+
+describe('useCustomEnumTemplateConfirmation (spec 001, FR-012)', () => {
+    /** A preview plan of a project whose `_templates/enum.ejs` on disk is `onDisk`. */
+    const planWith = async (onDisk: string) => {
+        const config = resolveConfig({});
+        const sink = new InMemoryFileSink({ '/src/contoso/_templates/enum.ejs': onDisk });
+        return createWritePlan(sink, '/src/contoso', config, [], dataverseGenTemplateFiles(config));
+    };
+    const original = DATAVERSE_GEN_TEMPLATES.find((t) => t.name === 'enum.ejs')!.content;
+
+    it('asks before turning it on over an edited enum.ejs, and saves only on confirm', async () => {
+        const plan = await planWith('// my own enum template\n');
+        const save = vi.fn();
+        const { result } = renderHook(() => useCustomEnumTemplateConfirmation(plan, true, save));
+        act(() => result.current.request(true));
+        expect(save).not.toHaveBeenCalled();
+        expect(result.current.pendingPath).toBe('/src/contoso/_templates/enum.ejs');
+        act(() => result.current.confirm());
+        expect(save).toHaveBeenCalledWith(true);
+        expect(result.current.pendingPath).toBeNull();
+    });
+
+    it('saves nothing on cancel', async () => {
+        const plan = await planWith('// my own enum template\n');
+        const save = vi.fn();
+        const { result } = renderHook(() => useCustomEnumTemplateConfirmation(plan, true, save));
+        act(() => result.current.request(true));
+        act(() => result.current.cancel());
+        expect(save).not.toHaveBeenCalled();
+        expect(result.current.pendingPath).toBeNull();
+    });
+
+    it("saves straight away without an edited enum.ejs, with Generate templates off, when turning off, or before a preview", async () => {
+        const save = vi.fn();
+        const unedited = await planWith(original);
+        const edited = await planWith('// mine\n');
+        for (const [plan, generateTemplates, checked] of [
+            [unedited, true, true],
+            [edited, false, true],
+            [edited, true, false],
+            [null, true, true],
+        ] as const) {
+            const { result } = renderHook(() => useCustomEnumTemplateConfirmation(plan, generateTemplates, save));
+            act(() => result.current.request(checked));
+            expect(result.current.pendingPath).toBeNull();
+            act(() => root?.unmount());
+            container?.remove();
+            root = undefined;
+        }
+        expect(save.mock.calls).toEqual([[true], [true], [false], [true]]);
     });
 });

@@ -2,7 +2,7 @@
 
 > **useProject**(`__namedParameters`): `object`
 
-Defined in: [hooks/useProject.ts:30](https://github.com/aidevme/PPTB-Tools/blob/a52eb34c296874a3eb2f07933e3e46daf95bb2f7/tools/dataverse-early-bound-typescript-generator/src/hooks/useProject.ts#L30)
+Defined in: [hooks/useProject.ts:30](https://github.com/aidevme/PPTB-Tools/blob/main/tools/dataverse-early-bound-typescript-generator/src/hooks/useProject.ts#L30)
 
 The project folder and its `.dataverse-gen.json`: opening a folder or a saved project, the folder remembered per
 connection, and edits to the config (selection and Options).
@@ -157,13 +157,22 @@ Folder picker for the New Project and edit dialogs' Location; `null` when cancel
 
 ### updateConfig
 
-> **updateConfig**: (`update`) => `void`
+> **updateConfig**: (`update`, `options`) => `void`
+
+Merges `update` into the project config and, unless `options.markStale` is `false` (for values that don't change
+the generated files), marks the preview out of date.
 
 #### Parameters
 
 ##### update
 
 `Partial`\<[`DataverseGenConfig`](../../core/interfaces/DataverseGenConfig.md)\>
+
+##### options?
+
+###### markStale?
+
+`boolean`
 
 #### Returns
 

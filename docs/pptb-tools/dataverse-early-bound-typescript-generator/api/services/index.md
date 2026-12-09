@@ -14,6 +14,7 @@
 - [PagedQuery](interfaces/PagedQuery.md)
 - [ProjectConfigState](interfaces/ProjectConfigState.md)
 - [RetryOptions](interfaces/RetryOptions.md)
+- [TemplateFileOptions](interfaces/TemplateFileOptions.md)
 - [WriteOptions](interfaces/WriteOptions.md)
 
 ## Type Aliases
@@ -23,6 +24,7 @@
 
 ## Variables
 
+- [CUSTOM\_ENUM\_TEMPLATE](variables/CUSTOM_ENUM_TEMPLATE.md)
 - [DATAVERSE\_GEN\_TEMPLATES](variables/DATAVERSE_GEN_TEMPLATES.md)
 - [DEFAULT\_TEMPLATE\_ROOT](variables/DEFAULT_TEMPLATE_ROOT.md)
 - [NOTIFICATION\_TYPES](variables/NOTIFICATION_TYPES.md)
@@ -40,6 +42,7 @@
 - [dataverseGenTemplateFiles](functions/dataverseGenTemplateFiles.md)
 - [deleteOrphanedFiles](functions/deleteOrphanedFiles.md)
 - [dirname](functions/dirname.md)
+- [editedEnumTemplate](functions/editedEnumTemplate.md)
 - [errorStatus](functions/errorStatus.md)
 - [friendlyError](functions/friendlyError.md)
 - [getRememberedProjectFolder](functions/getRememberedProjectFolder.md)
@@ -50,6 +53,7 @@
 - [joinPath](functions/joinPath.md)
 - [listSolutions](functions/listSolutions.md)
 - [loadProjectConfig](functions/loadProjectConfig.md)
+- [loadStoredToolSettings](functions/loadStoredToolSettings.md)
 - [loadToolConfig](functions/loadToolConfig.md)
 - [mapWithConcurrency](functions/mapWithConcurrency.md)
 - [notificationOptions](functions/notificationOptions.md)

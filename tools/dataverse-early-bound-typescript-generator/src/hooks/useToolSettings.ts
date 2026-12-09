@@ -36,7 +36,8 @@ export function useToolSettings({ onError, onPlanStale }: UseToolSettingsOptions
             const next = mergeToolConfig(draft);
             await saveToolConfig(next);
             setToolSettings(next);
-            // Renaming duplicates changes the generated files, so the current preview no longer matches.
+            // Renaming duplicates changes the generated files, so the current preview no longer matches. (The custom
+            // enum template is a project setting: changing it goes through useProject's updateConfig.)
             if (next.renameDuplicateIdentifiers !== toolSettings.renameDuplicateIdentifiers) onPlanStale();
         },
         [toolSettings.renameDuplicateIdentifiers, onPlanStale],
@@ -109,8 +110,8 @@ export function useToolSettings({ onError, onPlanStale }: UseToolSettingsOptions
     );
 
     /**
-     * The Preview card's switches (Delete orphaned files, Skip and Rename duplicated identifier(s)): each saves
-     * its key in the tool config, like the Settings panel.
+     * The Preview card's tool-setting switches (Delete orphaned files, Skip and Rename duplicated identifier(s)): each
+     * saves its key in the tool config, like the Settings panel. The custom enum template is per project.
      */
     const changeSetting = async (key: PreviewSettingKey, checked: boolean) => {
         try {

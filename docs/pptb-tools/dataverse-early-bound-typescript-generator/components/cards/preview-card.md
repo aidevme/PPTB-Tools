@@ -38,8 +38,27 @@ Each switch saves a tool setting; `App.tsx` passes the settings and saves the ch
 | `onSkipDuplicatesChange` | `(checked: boolean) => void` (optional) | Called when that switch is toggled. Without it, the switch isn't shown. |
 | `renameDuplicates` | `boolean` (optional) | Whether the **Rename duplicated identifier(s)** switch is on (`renameDuplicateIdentifiers`). |
 | `onRenameDuplicatesChange` | `(checked: boolean) => void` (optional) | Called when that switch is toggled. Without it, the switch isn't shown. |
+| `customEnumTemplate` | `boolean` (optional) | Whether the project uses the custom enum template (`pptbEarlyBoundGenerator.customEnumTemplate`, or the Settings default). |
+| `generateTemplates` | `boolean` (optional, default `true`) | Whether Generate writes the templates (`generateTemplates`); the proposal mentions when it's off. |
+| `customTemplates` | `CustomTemplateSelection` (optional) | The project's Custom Templates choices (`pptbEarlyBoundGenerator.customTemplates`). |
+| `onCustomTemplatesChange` | `(selection: CustomTemplateSelection) => void` (optional) | Saves them. Without it, the **Custom Templates** button isn't shown. |
+| `customTemplatesDisabled` | `boolean` (optional) | Disables the button; `App.tsx` sets it until a project is open. |
+| `onCustomEnumTemplateChange` | `(checked: boolean) => void` (optional) | Called by the proposal (`true`) and the **Custom enum template** switch. Without it, neither is shown. |
 
 ## Messages
+
+- **Custom enum template proposal** (`CustomEnumTemplateProposal` in `parts/PreviewParts.tsx`): a warning bar titled
+  "Duplicate identifiers found", shown when the plan has `duplicate` files, the custom enum template is off and a
+  handler is passed. It gives the number of files, what the template does, that nothing changes until the next
+  preview and Generate, that renaming the labels is the lasting fix, and, with Generate templates off, that the CLI
+  won't get the fix. **Use custom enum template** calls `onCustomEnumTemplateChange(true)`; **Not now** hides it for
+  this preview only (the card keeps the dismissed `previewedAt`), so a new preview shows it again. Nothing is saved.
+- **Edited enum.ejs confirmation:** `App.tsx` routes `onCustomEnumTemplateChange` (the proposal, this switch and the
+  Options card's)
+  through `useCustomEnumTemplateConfirmation`. Turning it on with Generate templates on, when the last preview found
+  the project's `enum.ejs` edited (`editedEnumTemplate`), opens a `ConfirmationDialog` ("Replace your edited
+  enum.ejs?", with the path, from `settingsInfo.tsx`) instead of saving; **Use custom enum template** saves, **Cancel**
+  saves nothing. Other changes save straight away. Saving updates the project's config and marks the preview stale.
 
 - **Out of date:** when the selection or options changed since the preview, a warning bar says so and has a
   **Preview again** button.
@@ -49,10 +68,13 @@ Each switch saves a tool setting; `App.tsx` passes the settings and saves the ch
 
 ## Action bar
 
+Two rows: the buttons, "Previewed … ago" and the hint on the first; the switches on their own row below
+(`actionBar` and `switchRow` in `PreviewCard.styles.ts`). Both rows wrap on narrow widths.
+
 - **Preview** (secondary) and **Generate** (primary). The Generate button names the count: **Generate 2
   files**, or **Nothing to write** when every file is up to date. It's disabled without an up-to-date
   preview or with nothing to write, and its tooltip says why.
-- **Delete orphaned files** (`Switch`), right after Generate. Its label is an info label (ⓘ, the shared `infoLabel`
+- **Delete orphaned files** (`Switch`), first on the switch row. Its label is an info label (ⓘ, the shared `infoLabel`
   helper) with the same explanation as the Settings panel (`DELETE_ORPHANS_INFO` in
   `components/shared/settingsInfo.tsx`). It reads and saves
   the same `deleteOrphanedFiles` tool setting as the [SettingsPanel](../panels/settings-panel.md) switch, so they stay
@@ -81,7 +103,13 @@ Each switch saves a tool setting; `App.tsx` passes the settings and saves the ch
   `App.tsx` passes it to `generate`, which then renames later duplicate enum members (`renameDuplicateEnumMembers`
   in `core/generator.ts`), so changing it marks the preview stale. It's disabled before a preview and when the
   preview found no duplicates, except while it's on: renaming removes the duplicates, and the switch must stay
-  usable to turn it off.
+  usable to turn it off. While the custom enum template is on, it shows on and disabled, and its info label adds
+  "On because Custom enum template is on".
+- **Custom enum template** (`Switch`), after Rename duplicated identifier(s), with the Settings panel's explanation
+  (`CUSTOM_ENUM_TEMPLATE_INFO`). It reads and saves the project's `pptbEarlyBoundGenerator.customEnumTemplate`, like
+  the Options card's switch; `usePreviewGenerate` then renames
+  duplicates (either setting turns renaming on) and plans the custom `enum.ejs` when Generate templates is on, so
+  changing it marks the preview stale. It's enabled under the same rules as Rename.
 - **Skip duplicated identifier(s)** (`Switch`), after Rename duplicated identifier(s), with an info label (ⓘ) showing the
   same explanation as the Settings panel (`SKIP_DUPLICATES_INFO`). It reads
   and saves the same `skipDuplicateIdentifiers` tool setting as the Settings panel's **Skip Duplicated
@@ -91,7 +119,9 @@ Each switch saves a tool setting; `App.tsx` passes the settings and saves the ch
   files with the duplicate identifiers status aren't written: the Generate button, the summary ("…won't be
   written."), the confirmation and the progress count leave them out.
 - The "Preview ready" and "Generation complete" notifications can be turned off in the Settings panel's General tab.
-- "Previewed *2 minutes ago*" after a preview.
+- **Custom Templates**, last on the switch row: the [CustomTemplatesPopover](../popovers/custom-templates-popover.md)
+  button. It shows greyed out until a project is open, like the switches, and is disabled while the tool is busy.
+- "Previewed *2 minutes ago*" after a preview, after the Generate button.
 - Without a project folder, a hint says to open a project first.
 
 ## Summary and status tiles
@@ -150,7 +180,7 @@ Collapsible grouping by type isn't implemented, since it conflicts with sorting 
 ## Where the code lives
 
 - `components/cards/PreviewCard.tsx`: the card, its state (selection, filter, sort) and layout.
-- `components/cards/PreviewParts.tsx`: `PreviewActionBar` (Preview, Generate and the switches) and `StatusTiles`.
+- `components/cards/parts/PreviewParts.tsx`: `PreviewActionBar` (Preview, Generate and the switches) and `StatusTiles`.
 - `components/tables/FileTable.tsx`: the sortable file table.
 - `components/shared/useResizableSplit.ts`: the divider between the file list and the viewer.
 - `components/shared/previewFiles.tsx`: the file table's sorting (`sortFiles`) and filtering (`visibleFiles`), the
