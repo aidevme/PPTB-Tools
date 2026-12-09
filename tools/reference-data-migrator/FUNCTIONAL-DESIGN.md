@@ -1,8 +1,8 @@
-# Configuration Migration Manager: functional design
+# Reference Data Migrator: functional design
 
-**Status:** draft for review · **Tool folder:** `tools/configuration-migration-manager/` · **Date:** 2026-12-08
+**Status:** draft for review · **Tool folder:** `tools/reference-data-migrator/` · **Date:** 2026-12-08
 
-Configuration Migration Manager is a Power Platform ToolBox (PPTB) tool that moves configuration data between Dataverse
+Reference Data Migrator is a Power Platform ToolBox (PPTB) tool that moves configuration data between Dataverse
 environments. It covers what Microsoft's
 [Configuration Migration tool](https://learn.microsoft.com/power-platform/admin/manage-configuration-data) (CMT,
 `DataMigrationUtility.exe`) does — create a schema, export data with it, import that data into another environment —
@@ -61,7 +61,7 @@ cards and shows the context the user needs to choose: which environment is conne
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────────────────────┐
-│  ⇄  Configuration Migration Manager                    ● contoso-dev   ⚙  ?           │
+│  ⇄  Reference Data Migrator                    ● contoso-dev   ⚙  ?           │
 ├──────────────────────────────────────────────────────────────────────────────────────┤
 │                                                                                      │
 │   What would you like to do?                                                         │
@@ -207,7 +207,7 @@ The tool reads and writes CMT's files:
 | User map file (`.xml`) | Source users and the target users they map to |
 
 The exact element and attribute names are taken from files CMT produces, kept as test fixtures in
-`tools/configuration-migration-manager/test/reference/`, and the tool's output is compared with them in tests (the same
+`tools/reference-data-migrator/test/reference/`, and the tool's output is compared with them in tests (the same
 approach as the Early-Bound TypeScript Generator's `test/reference/`). Round trips are tested both ways: a CMT export
 imported by this tool, and this tool's export imported by CMT.
 

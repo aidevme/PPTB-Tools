@@ -1,7 +1,7 @@
 {
-    "name": "configuration-migration-manager",
+    "name": "reference-data-migrator",
     "version": "0.1.0",
-    "displayName": "Configuration Migration Manager",
+    "displayName": "Reference Data Migrator",
     "description": "Move configuration data between Dataverse environments: create a schema, export the data it describes, and import it into another environment after a preview. Compatible with the Configuration Migration tool's files.",
     "main": "index.html",
     "author": "AIDEVME Zsolt Zombik",
@@ -17,7 +17,7 @@
         "fluentui"
     ],
     "license": "GPL-2.0",
-    "icon": "icon/configuration-migration-manager-icon.svg",
+    "icon": "icon/reference-data-migrator-icon.svg",
     "contributors": [
         {
             "name": "Zsolt Zombik"
@@ -25,7 +25,7 @@
     ],
     "configurations": {
         "repository": "https://github.com/aidevme/PPTB-Tools",
-        "readmeUrl": "https://raw.githubusercontent.com/aidevme/PPTB-Tools/main/tools/configuration-migration-manager/README.md"
+        "readmeUrl": "https://raw.githubusercontent.com/aidevme/PPTB-Tools/main/tools/reference-data-migrator/README.md"
     },
     "features": {
         "connections": {
@@ -38,7 +38,7 @@
     "repository": {
         "type": "git",
         "url": "https://github.com/aidevme/PPTB-Tools.git",
-        "directory": "tools/configuration-migration-manager"
+        "directory": "tools/reference-data-migrator"
     },
     "engines": {
         "node": ">=18.0.0"

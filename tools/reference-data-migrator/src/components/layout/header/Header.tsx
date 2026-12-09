@@ -26,7 +26,7 @@ export function Header({ connections, onOpenSettings }: HeaderProps) {
                 <ArrowSwapRegular />
             </span>
             <div className={styles.titles}>
-                <Subtitle2 as="p">Configuration Migration Manager</Subtitle2>
+                <Subtitle2 as="p">Reference Data Migrator</Subtitle2>
                 <Caption1 className={styles.subtitle}>Schema · Export · Import</Caption1>
                 <div className={styles.environments} aria-label="Connected environments">
                     {primary ? (

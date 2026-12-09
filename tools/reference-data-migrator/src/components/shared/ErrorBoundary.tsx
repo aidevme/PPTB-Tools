@@ -47,7 +47,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     }
 
     componentDidCatch(error: unknown, info: ErrorInfo): void {
-        console.error('Configuration Migration Manager crashed:', error, info.componentStack);
+        console.error('Reference Data Migrator crashed:', error, info.componentStack);
         this.setState({ componentStack: info.componentStack ?? null });
     }
 

@@ -16,8 +16,8 @@ export function Footer() {
             <div className={styles.identity}>
                 <img className={styles.icon} src={ICON_URL} alt="" />
                 <span className={styles.identityText}>
-                    <span className={styles.toolName}>Configuration Migration Manager</span>
-                    <span className={styles.toolMeta}>v{version} · Part of PPTB Tools</span>
+                    <span className={styles.toolName}>Reference Data Migrator</span>
+                    <span className={styles.toolMeta}>v{version} · Built by aidevme</span>
                 </span>
             </div>
 
