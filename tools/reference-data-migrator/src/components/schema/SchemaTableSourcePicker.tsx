@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Checkbox, Field, Link, Radio, RadioGroup } from '@fluentui/react-components';
 import { hasPublisherPrefix } from '../../core';
-import type { SchemaBuilder } from '../../hooks';
+import { useBooleanSetting, type SchemaBuilder } from '../../hooks';
+import { SETTING_KEYS } from '../../services';
 import { useSchemaTableSourcePickerStyles } from '../../styles';
 import { SearchableMultiSelect } from '../shared/SearchableMultiSelect';
 
@@ -14,8 +15,9 @@ export interface SchemaTableSourcePickerProps {
  * Where the Tables step takes its tables from: **By Solution** (recommended, the default) or **By Publisher**. The
  * chosen one shows a multi-select dropdown under it, which filters its options to those starting with the typed text
  * once it has three characters; the step lists tables only once at least one solution or
- * publisher is selected. Every solution is offered by name; **Show only solutions that contain tables**
- * (off by default) hides the ones without tables, except those already selected. A publisher's tables are the ones
+ * publisher is selected. Every solution is offered by name; **Show only solutions that contain tables** hides the ones
+ * without tables, except those already selected. It starts as the Settings panel's **Show only solution(s) that
+ * contain table(s)** (off by default), and changing it here lasts for this visit only. A publisher's tables are the ones
  * whose name starts with its customization prefix. The solutions and publishers come from `useSolutions` and
  * `usePublishers` (through the builder); when reading them fails, the dropdown says so with **Try again**.
  */
@@ -28,7 +30,10 @@ export function SchemaTableSourcePicker({ builder }: SchemaTableSourcePickerProp
         () => publishers.data.filter((p) => tables.data.some((t) => hasPublisherPrefix(t.logicalName, p.prefix))),
         [publishers.data, tables.data],
     );
-    const [onlyWithTables, setOnlyWithTables] = useState(false);
+    // The Settings panel sets where the filter starts; the checkbox here changes it for this visit only.
+    const [onlyWithTablesDefault] = useBooleanSetting(SETTING_KEYS.onlySolutionsWithTables, false);
+    const [onlyWithTablesChoice, setOnlyWithTables] = useState<boolean | null>(null);
+    const onlyWithTables = onlyWithTablesChoice ?? onlyWithTablesDefault;
     // When the tables couldn't be counted (tableCount null), the filter can't apply.
     const counted = solutions.data.some((s) => s.tableCount !== null);
     const solutionOptions = useMemo(

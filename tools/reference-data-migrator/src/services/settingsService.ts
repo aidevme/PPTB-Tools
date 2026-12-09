@@ -2,6 +2,11 @@
 export const SETTING_KEYS = {
     /** True once the user dismissed the "how it works" strip on the start page. */
     howItWorksDismissed: 'start.howItWorksDismissed',
+    /**
+     * True when the Tables step in Create schema starts with **Show only solutions that contain tables** on. Saved from
+     * the Settings panel; the step's own checkbox changes it for that visit only.
+     */
+    onlySolutionsWithTables: 'schema.onlySolutionsWithTables',
 } as const;
 
 /**

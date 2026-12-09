@@ -21,8 +21,9 @@ inside PPTB, and is meant to read and write that tool's schema and data files.
 - **Connections:** the header shows the connected environment as a badge under the tool's name (its URL in a
   tooltip), or **Not connected**. When PPTB opens the tool with two connections, it shows the primary one as
   **Source** and the secondary one as **Target** (the environment Import data writes to).
-- **Settings:** the Settings button in the header's top-right corner opens a panel on the right. It has no settings
-  yet.
+- **Settings:** the Settings button in the header's top-right corner opens a panel on the right, with the
+  settings in tabs. **General** has **Show only solution(s) that contain table(s)** (off by default, with an info button that explains it) sets whether the Tables
+  step in Create schema starts with its solution list filtered. **Save** stores the changes (it's enabled only when a value changed); closing the panel discards unsaved changes.
 - **Task pages:** each task opens in place of the start page, with **Back**, the task's commands, the task title and
   the environment it uses.
 - **Create schema:** a wizard over the source environment (the primary connection), with a step indicator:
@@ -31,8 +32,8 @@ inside PPTB, and is meant to read and write that tool's schema and data files.
      (tables whose name starts with the publisher's customization prefix, such as `contoso_`), and select one or more
      solutions or publishers; tables are listed only once at least one is selected. Both dropdowns can be typed into:
      from three characters on, they list only the options whose name starts with the typed text. Every solution is offered
-     by name; **Show only solutions that contain tables** (off by default) hides the ones without tables (counted from
-     the solution components). A search narrows the list (it's
+     by name; **Show only solutions that contain tables** hides the ones without tables (counted from the solution
+     components). It starts as set in Settings (off by default); changing it on the step lasts for that visit only. A search narrows the list (it's
      disabled until a solution or publisher is selected);
      **Add** adds the checked tables with every column that can be migrated, **Add all shown** every table listed.
      Added rows fly across to **In the schema**; a removed table flies back to the list, or fades away when the
@@ -106,6 +107,7 @@ tool changes:
 | Creates and updates records of the tables in the data package, sets their state and status, and associates many-to-many relationships; never deletes records or changes plug-in registrations | The target environment you choose (shown on every step and named in the confirmation) | **Import** in Import data, after the preview and the confirmation that names the target and the totals |
 | Writes the import detail log (`ImportDataDetail.log`), replacing it if it exists | The file you pick in PPTB's save dialog | **Download log** in Import data |
 | Remembers that the "how it works" strip was dismissed | PPTB tool settings (`start.howItWorksDismissed`) | When you dismiss the strip |
+| Remembers **Show only solution(s) that contain table(s)** | PPTB tool settings (`schema.onlySolutionsWithTables`) | **Save** in Settings |
 | Writes a schema file (`data_schema.xml` format), replacing it if it exists | The file you pick in PPTB's save dialog | **Save schema** in Create schema |
 | Writes a data package (`.zip` with `data.xml`, `data_schema.xml`, `[Content_Types].xml`), replacing it if it exists | The file you pick in PPTB's save dialog | When an export finishes, or **Save package** in Export data |
 

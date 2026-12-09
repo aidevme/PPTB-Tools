@@ -17,6 +17,7 @@ export * from './import/ImportUsersStep';
 export * from './layout/footer/Footer';
 export * from './layout/header/Header';
 export * from './layout/panels/settingspanel/SettingsPanel';
+export * from './layout/panels/settingspanel/tabs/GeneralSettingsTab';
 export * from './schema/ConfirmDiscardDialog';
 export * from './schema/SchemaColumnsStep';
 export * from './schema/SchemaEmptyState';

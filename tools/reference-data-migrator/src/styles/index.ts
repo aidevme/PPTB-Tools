@@ -5,6 +5,7 @@ export * from './ExportDataApp.styles';
 export * from './ExportStep.styles';
 export * from './FetchXmlEditor.styles';
 export * from './Footer.styles';
+export * from './GeneralSettingsTab.styles';
 export * from './Header.styles';
 export * from './HowItWorks.styles';
 export * from './ImportDataApp.styles';
