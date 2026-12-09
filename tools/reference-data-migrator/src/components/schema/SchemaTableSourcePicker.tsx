@@ -1,14 +1,15 @@
 import { useMemo, useState } from 'react';
 import { Checkbox, Field, Link, Radio, RadioGroup } from '@fluentui/react-components';
 import { hasPublisherPrefix } from '../../core';
-import { useBooleanSetting, type SchemaBuilder } from '../../hooks';
-import { SETTING_KEYS } from '../../services';
+import type { SchemaBuilder } from '../../hooks';
 import { useSchemaTableSourcePickerStyles } from '../../styles';
 import { SearchableMultiSelect } from '../shared/SearchableMultiSelect';
 
 /** Props for {@link SchemaTableSourcePicker}. */
 export interface SchemaTableSourcePickerProps {
     builder: SchemaBuilder;
+    /** The saved setting **Show only solution(s) that contain table(s)**: where the filter checkbox starts. */
+    onlySolutionsWithTables: boolean;
 }
 
 /**
@@ -21,7 +22,7 @@ export interface SchemaTableSourcePickerProps {
  * whose name starts with its customization prefix. The solutions and publishers come from `useSolutions` and
  * `usePublishers` (through the builder); when reading them fails, the dropdown says so with **Try again**.
  */
-export function SchemaTableSourcePicker({ builder }: SchemaTableSourcePickerProps) {
+export function SchemaTableSourcePicker({ builder, onlySolutionsWithTables: onlyWithTablesDefault }: SchemaTableSourcePickerProps) {
     const styles = useSchemaTableSourcePickerStyles();
     const { tableSource, solutions, solutionIds, publishers, publisherIds, tables } = builder;
 
@@ -31,7 +32,6 @@ export function SchemaTableSourcePicker({ builder }: SchemaTableSourcePickerProp
         [publishers.data, tables.data],
     );
     // The Settings panel sets where the filter starts; the checkbox here changes it for this visit only.
-    const [onlyWithTablesDefault] = useBooleanSetting(SETTING_KEYS.onlySolutionsWithTables, false);
     const [onlyWithTablesChoice, setOnlyWithTables] = useState<boolean | null>(null);
     const onlyWithTables = onlyWithTablesChoice ?? onlyWithTablesDefault;
     // When the tables couldn't be counted (tableCount null), the filter can't apply.

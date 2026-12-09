@@ -25,7 +25,8 @@ inside PPTB, and is meant to read and write that tool's schema and data files.
 - **Settings:** the Settings button next to **Refresh** opens a panel on the right, with the settings in tabs.
   **General** has **Show only solution(s) that contain table(s)** (off by default, with an info button that explains
   it), which sets whether the Tables step in Create schema starts with its solution list filtered. **Save** stores the
-  changes (it's enabled only when a value changed); closing the panel discards unsaved changes.
+  changes (it's enabled only when a value changed) and says so in the panel if saving fails; closing the panel
+  discards unsaved changes.
 - **Task pages:** each task opens in place of the start page, with **Back**, the task's commands, the task title and
   the environment it uses.
 - **Create schema:** a wizard over the source environment (the primary connection), with a step indicator:
@@ -109,7 +110,7 @@ tool changes:
 | Creates and updates records of the tables in the data package, sets their state and status, and associates many-to-many relationships; never deletes records or changes plug-in registrations | The target environment you choose (shown on every step and named in the confirmation) | **Import** in Import data, after the preview and the confirmation that names the target and the totals |
 | Writes the import detail log (`ImportDataDetail.log`), replacing it if it exists | The file you pick in PPTB's save dialog | **Download log** in Import data |
 | Remembers that the "how it works" strip was dismissed | PPTB tool settings (`start.howItWorksDismissed`) | When you dismiss the strip |
-| Remembers **Show only solution(s) that contain table(s)** | PPTB tool settings (`schema.onlySolutionsWithTables`) | **Save** in Settings |
+| Saves the Settings panel's values (**Show only solution(s) that contain table(s)**) as one value | PPTB tool settings (`toolConfig`) | **Save** in Settings |
 | Writes a schema file (`data_schema.xml` format), replacing it if it exists | The file you pick in PPTB's save dialog | **Save schema** in Create schema |
 | Writes a data package (`.zip` with `data.xml`, `data_schema.xml`, `[Content_Types].xml`), replacing it if it exists | The file you pick in PPTB's save dialog | When an export finishes, or **Save package** in Export data |
 
@@ -137,11 +138,13 @@ single IIFE script, which PPTB needs to load the tool from a local folder.
 ```text
 src/
 ├── main.tsx      # theme; renders components/apps/App.tsx
+├── config/       # the tool's settings (ToolConfig): bundled defaults (reference-data-migrator-config.json),
+│                 # mergeToolConfig, toolConfigEquals; pure TS
 ├── core/         # pure TS: tasks, metadata → CMT type mapping, schema model, data_schema.xml, validation,
 │                 # export FetchXML, data.xml and the data package (write and read), import planning
 ├── services/     # PPTB adapters: host and connections, metadata, schema files, record export, import (target
 │                 # reads, writes, the analysis and the passes), tool settings, notifications
-├── hooks/        # useConnections, useBooleanSetting, useSchemaBuilder, useSolutions, usePublishers,
+├── hooks/        # useConnections, useToolSettings, useSettingsDraft, useBooleanSetting, useSchemaBuilder, useSolutions, usePublishers,
 │                 # useSolutionComponents (placeholder), useLoadable, useDataExport, useDataImport, useRowFlight,
 │                 # useTheme
 ├── components/   # apps/ (App, TaskPage, CreateSchemaApp, ExportDataApp, ImportDataApp), schema/, export/ and

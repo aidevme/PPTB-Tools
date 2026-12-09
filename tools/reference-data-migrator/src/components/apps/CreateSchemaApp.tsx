@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Body1, Button, ToolbarButton, Tooltip } from '@fluentui/react-components';
 import { ArrowLeftRegular, ArrowRightRegular, DocumentAddRegular, FolderOpenRegular, SaveRegular } from '@fluentui/react-icons';
+import type { ToolConfig } from '../../config';
 import { SCHEMA_STEPS, useSchemaBuilder } from '../../hooks';
 import { useCreateSchemaAppStyles } from '../../styles';
 import type { MigrationSchema, ToolConnections } from '../../types';
@@ -18,6 +19,8 @@ import { TaskPage } from './TaskPage';
 export interface CreateSchemaAppProps {
     /** The tool's connections; the schema is built from the primary one. */
     connections: ToolConnections;
+    /** The tool's saved settings; the Tables step starts its solution filter from them. */
+    settings: ToolConfig;
     /** Back to the start page. */
     onBack: () => void;
     /** Opens Export data with the schema built here (it goes into the data package, so nothing is lost). */
@@ -33,7 +36,7 @@ type PendingDiscard = 'back' | 'new' | 'load' | null;
  * the schema file. It only reads Dataverse; saving writes the file the user picks. Leaving, starting over or loading
  * another file with unsaved changes asks first.
  */
-export function CreateSchemaApp({ connections, onBack, onExport }: CreateSchemaAppProps) {
+export function CreateSchemaApp({ connections, settings, onBack, onExport }: CreateSchemaAppProps) {
     const styles = useCreateSchemaAppStyles();
     const builder = useSchemaBuilder();
     const [pending, setPending] = useState<PendingDiscard>(null);
@@ -72,7 +75,7 @@ export function CreateSchemaApp({ connections, onBack, onExport }: CreateSchemaA
             <div className={styles.body}>
                 <SchemaStepper step={step} started={started} onSelect={builder.setStep} />
                 {step === 'start' && <SchemaStartStep onNew={() => guard('new')} onLoad={() => guard('load')} />}
-                {step === 'tables' && <SchemaTablesStep builder={builder} />}
+                {step === 'tables' && <SchemaTablesStep builder={builder} onlySolutionsWithTables={settings.general.onlySolutionsWithTables} />}
                 {step === 'columns' && <SchemaColumnsStep builder={builder} />}
                 {step === 'relationships' && <SchemaRelationshipsStep builder={builder} />}
                 {step === 'settings' && <SchemaImportSettingsStep builder={builder} />}

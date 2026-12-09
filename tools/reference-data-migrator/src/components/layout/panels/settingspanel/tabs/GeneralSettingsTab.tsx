@@ -1,12 +1,7 @@
 import type { ElementType } from 'react';
 import { Checkbox, InfoLabel, type LabelProps } from '@fluentui/react-components';
+import type { GeneralSettings } from '../../../../../config';
 import { useGeneralSettingsTabStyles } from '../../../../../styles';
-
-/** The settings on the **General** tab. */
-export interface GeneralSettings {
-    /** Whether the Tables step in Create schema starts with its solution list filtered to solutions with tables. */
-    onlySolutionsWithTables: boolean;
-}
 
 /** Props for {@link GeneralSettingsTab}. */
 export interface GeneralSettingsTabProps {
@@ -19,7 +14,8 @@ export interface GeneralSettingsTabProps {
 }
 
 /**
- * The **General** tab of the Settings panel. It only shows and edits the values; the panel keeps them and saves them:
+ * The **General** tab of the Settings panel. It only shows and edits the values ({@link GeneralSettings}); the panel
+ * keeps the draft and saves it:
  *
  * - **Show only solution(s) that contain table(s)** (off by default): whether the Tables step in Create schema starts
  *   with its solution list filtered to solutions that contain tables.
