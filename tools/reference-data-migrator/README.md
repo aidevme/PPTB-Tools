@@ -1,4 +1,4 @@
-# Configuration Migration Manager
+# Reference Data Migrator
 
 A [Power Platform ToolBox](https://www.powerplatformtoolbox.com/) (PPTB) tool that moves configuration data between
 Dataverse environments: create a schema, export the data it describes, and import it into another environment after a
@@ -151,7 +151,21 @@ test/             # vitest
 Run `npm test` from PowerShell or cmd: started from Git Bash, vitest 5 fails before any test runs with "Cannot read
 properties of undefined (reading 'config')".
 
+## AI Assistance
+
+A substantial part of this tool's code and documentation was written with Claude Code (Anthropic). The tool is
+reviewed, tested and maintained by the contributors listed in `package.json`, who are responsible for every line of it,
+including the paths that write to Dataverse.
+
 ## Credits
 
-Based on the functionality of Microsoft's Configuration Migration tool (`DataMigrationUtility.exe`), reimplemented
-against PPTB's APIs.
+This tool closely follows the features and workflow of Microsoft's **Configuration Migration tool**
+(`DataMigrationUtility.exe`, part of the `Microsoft.CrmSdk.XrmTooling.ConfigurationMigration.Wpf` package):
+
+- **Original:** [Configuration Migration tool](https://learn.microsoft.com/power-platform/admin/manage-configuration-data),
+  by Microsoft.
+- **License:** proprietary Microsoft software, under the license terms on its
+  [NuGet package](https://www.nuget.org/packages/Microsoft.CrmSdk.XrmTooling.ConfigurationMigration.Wpf) page.
+- **Relationship:** written independently against PPTB's APIs. It uses none of the original's code, and
+  reads and writes the schema and data file formats as Microsoft documents them publicly. It isn't affiliated with or
+  endorsed by Microsoft.
