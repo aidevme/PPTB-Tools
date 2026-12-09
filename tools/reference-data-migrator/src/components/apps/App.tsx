@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { MessageBar, MessageBarBody, MessageBarTitle, Spinner } from '@fluentui/react-components';
-import { useBooleanSetting, useConnections } from '../../hooks';
+import { useBooleanSetting, useConnections, useToolSettings } from '../../hooks';
 import { isHostAvailable, SETTING_KEYS } from '../../services';
 import { useAppStyles } from '../../styles';
 import type { PickedPackage } from '../../services';
@@ -23,6 +23,7 @@ export function App() {
     const connections = useConnections();
     const [task, setTask] = useState<TaskId | null>(null);
     const [settingsOpen, setSettingsOpen] = useState(false);
+    const { toolSettings, saveToolSettings } = useToolSettings();
     // A schema handed from Create schema to Export data; cleared when a task is opened from the start page.
     const [exportSchema, setExportSchema] = useState<MigrationSchema | null>(null);
     // A data package handed from Export data to Import data.
@@ -54,6 +55,7 @@ export function App() {
                         {task === 'createSchema' ? (
                             <CreateSchemaApp
                                 connections={tool}
+                                settings={toolSettings}
                                 onBack={() => openTask(null)}
                                 onExport={(schema) => {
                                     setExportSchema(schema);
@@ -84,7 +86,7 @@ export function App() {
                 )}
             </main>
             <Footer />
-            <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+            <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} settings={toolSettings} onSave={saveToolSettings} />
         </div>
     );
 }

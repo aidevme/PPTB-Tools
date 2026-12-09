@@ -24,6 +24,8 @@ const MAX_SHOWN = 200;
 /** Props for {@link SchemaTablesStep}. */
 export interface SchemaTablesStepProps {
     builder: SchemaBuilder;
+    /** The saved setting **Show only solution(s) that contain table(s)**: where the solution filter starts. */
+    onlySolutionsWithTables: boolean;
 }
 
 /**
@@ -32,7 +34,7 @@ export interface SchemaTablesStepProps {
  * the schema's tables. **Add** adds the checked tables with every column that can be migrated, like the CMT's
  * **Add Entity**; **Add all shown** adds every table the filters show. Added rows fly across to the schema list, removed rows fly back.
  */
-export function SchemaTablesStep({ builder }: SchemaTablesStepProps) {
+export function SchemaTablesStep({ builder, onlySolutionsWithTables }: SchemaTablesStepProps) {
     const styles = useSchemaStepStyles();
     const { tables, sourceTables, sourceLoading, tableSource, solutionIds, publisherIds, schema, adding } = builder;
     const [search, setSearch] = useState('');
@@ -91,7 +93,7 @@ export function SchemaTablesStep({ builder }: SchemaTablesStepProps) {
                             {filtered.length}
                         </Badge>
                     </div>
-                    <SchemaTableSourcePicker builder={builder} />
+                    <SchemaTableSourcePicker builder={builder} onlySolutionsWithTables={onlySolutionsWithTables} />
                     <div className={styles.panelTools}>
                         <SearchBox
                             className={styles.grow}

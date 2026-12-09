@@ -6,6 +6,8 @@ export * from './useLoadable';
 export * from './usePublishers';
 export * from './useRowFlight';
 export * from './useSchemaBuilder';
+export * from './useSettingsDraft';
 export * from './useSolutionComponents';
 export * from './useSolutions';
 export * from './useTheme';
+export * from './useToolSettings';
