@@ -113,6 +113,30 @@ export function parseAttributes(source: string): Map<string, string> {
     return result;
 }
 
+/**
+ * Removes a leading byte order mark and every XML comment, in one pass from left to right.
+ *
+ * @remarks
+ * Comments don't nest: each `<!--` ends at the first `-->` after it, and text that only forms `<!--` once a
+ * comment is removed stays as text. An unterminated comment runs to the end of the content.
+ *
+ * @param xml - The file content.
+ * @returns The content without the byte order mark and the comments.
+ */
+export function stripXmlComments(xml: string): string {
+    const source = xml.startsWith('﻿') ? xml.slice(1) : xml;
+    let result = '';
+    let position = 0;
+    for (;;) {
+        const start = source.indexOf('<!--', position);
+        if (start === -1) return result + source.slice(position);
+        result += source.slice(position, start);
+        const end = source.indexOf('-->', start + 4);
+        if (end === -1) return result;
+        position = end + 3;
+    }
+}
+
 function flag(attrs: Map<string, string>, name: string): boolean {
     return attrs.get(name.toLowerCase())?.toLowerCase() === 'true';
 }
@@ -174,7 +198,7 @@ function parseEntity(openTag: string, body: string): SchemaEntity {
  * @throws {@link SchemaParseError} when the content has no `<entities>` root or an entity has no name.
  */
 export function parseSchema(xml: string): MigrationSchema {
-    const source = xml.replace(/^﻿/, '').replace(/<!--[\s\S]*?-->/g, '');
+    const source = stripXmlComments(xml);
     if (!/<entities\b[^>]*>/i.test(source) && !/<entities\b[^>]*\/>/i.test(source)) {
         throw new SchemaParseError('This isn’t a schema file: it has no <entities> element.');
     }

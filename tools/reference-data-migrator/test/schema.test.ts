@@ -11,6 +11,7 @@ import {
     serializeSchema,
     setCompareFields,
     setEntityFields,
+    stripXmlComments,
     tableCountsBySolution,
     VISIBLE_SOLUTIONS_FETCH,
     tablesFromSource,
@@ -192,5 +193,19 @@ describe('validation', () => {
         expect(checkFetchXml('<entity name="account" />', 'account')).toMatch(/<fetch>/);
         expect(checkFetchXml('<fetch><entity name="contact"></entity></fetch>', 'account')).toMatch(/contact/);
         expect(checkFetchXml('<fetch><entity name="account"><filter></entity></fetch>', 'account')).toMatch(/match/);
+    });
+});
+
+describe('stripXmlComments', () => {
+    it('removes the byte order mark and every comment', () => {
+        expect(stripXmlComments('﻿<a><!-- one --><b/><!--\ntwo\n--></a>')).toBe('<a><b/></a>');
+    });
+
+    it('removes in one pass, so text that forms a comment once another is removed stays', () => {
+        expect(stripXmlComments('<!<!-- x -->-- y -->')).toBe('<!-- y -->');
+    });
+
+    it('drops an unterminated comment to the end', () => {
+        expect(stripXmlComments('<a/><!-- open')).toBe('<a/>');
     });
 });

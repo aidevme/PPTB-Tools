@@ -4,7 +4,7 @@
  */
 import { strFromU8, unzipSync } from 'fflate';
 import type { ExportedAssociation, ExportedEntity, ExportedField, ExportedRecord, MigrationSchema } from '../types';
-import { parseAttributes, parseSchema, SchemaParseError, unescapeXml } from './cmtSchemaXml';
+import { parseAttributes, parseSchema, SchemaParseError, stripXmlComments, unescapeXml } from './cmtSchemaXml';
 
 /** Thrown when a file isn't a data package, or its `data.xml` can't be read. */
 export class DataPackageError extends Error {
@@ -62,7 +62,7 @@ function parseAssociation(openTag: string, body: string): ExportedAssociation | 
  * @throws {@link DataPackageError} when the content has no `<entities>` root or an entity has no name.
  */
 export function parseData(xml: string): ExportedEntity[] {
-    const source = xml.replace(/^﻿/, '').replace(/<!--[\s\S]*?-->/g, '');
+    const source = stripXmlComments(xml);
     if (!/<entities\b[^>]*\/?>/i.test(source)) throw new DataPackageError('data.xml has no <entities> element.');
     const entities: ExportedEntity[] = [];
     for (const match of source.matchAll(/<entity\b([^>]*?)(\/>|>([\s\S]*?)<\/entity\s*>)/gi)) {
