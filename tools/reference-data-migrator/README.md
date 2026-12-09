@@ -32,9 +32,12 @@ The same page in the dark theme:
   tooltip), or **Not connected**. When PPTB opens the tool with two connections, it shows the primary one as
   **Source** and the secondary one as **Target** (the environment Import data writes to). The badges follow PPTB's
   connection changes; **Refresh** (the icon button in the header's top-right corner) reads the connections again.
-- **Settings:** the Settings button next to **Refresh** opens a panel on the right, with the settings in tabs.
-  **General** has **Show only solution(s) that contain table(s)** (off by default, with an info button that explains
-  it), which sets whether the Tables step in Create schema starts with its solution list filtered. **Save** stores the
+- **Settings:** the Settings button next to **Refresh** opens a panel on the right, with the settings in tabs
+  (**Scheme**, **Export** and **Import**; Export has no settings yet).
+  **Scheme** has **Show only solution(s) that contain table(s)** (off by default, with an info button that explains
+  it), which sets whether the Tables step in Create schema starts with its solution list filtered. **Import** has
+  **How should users be mapped?** (**Map every user to me** by default, or **Keep the users from the file**), the
+  choice the Users step in Import data starts with; the step can still change it for one import. **Save** stores the
   changes (it's enabled only when a value changed) and says so in the panel if saving fails; closing the panel
   discards unsaved changes.
 - **Task pages:** each task opens in place of the start page, with **Back**, the task's commands, the task title and
@@ -87,7 +90,8 @@ The same page in the dark theme:
   2. **Target:** the environment to import into. With two connections the secondary (target) one is selected first and
      the primary can be chosen instead; the target is shown on every following step.
   3. **Users** (only when the data has owners or user lookups): map every user to the user running the import (the
-     default), or keep the users and teams the target has with the same ID and map the others to you.
+     default, or the one set on the Settings panel's Import tab), or keep the users and teams the target has with the
+     same ID and map the others to you.
   4. **Analyze & review:** reads the target only. Per table: whether it exists, which columns it lacks (skipped), and
      for each record whether it's created (with the GUID from the file) or updated, matched by GUID first and then by
      the compare columns (or the primary name column when there are none). Lookups to records that are neither in
@@ -120,7 +124,7 @@ tool changes:
 | Creates and updates records of the tables in the data package, sets their state and status, and associates many-to-many relationships; never deletes records or changes plug-in registrations | The target environment you choose (shown on every step and named in the confirmation) | **Import** in Import data, after the preview and the confirmation that names the target and the totals |
 | Writes the import detail log (`ImportDataDetail.log`), replacing it if it exists | The file you pick in PPTB's save dialog | **Download log** in Import data |
 | Remembers that the "how it works" strip was dismissed | PPTB tool settings (`start.howItWorksDismissed`) | When you dismiss the strip |
-| Saves the Settings panel's values (**Show only solution(s) that contain table(s)**) as one value | PPTB tool settings (`toolConfig`) | **Save** in Settings |
+| Saves the Settings panel's values (**Show only solution(s) that contain table(s)**, **How should users be mapped?**) as one value | PPTB tool settings (`toolConfig`) | **Save** in Settings |
 | Writes a schema file (`data_schema.xml` format), replacing it if it exists | The file you pick in PPTB's save dialog | **Save schema** in Create schema |
 | Writes a data package (`.zip` with `data.xml`, `data_schema.xml`, `[Content_Types].xml`), replacing it if it exists | The file you pick in PPTB's save dialog | When an export finishes, or **Save package** in Export data |
 
