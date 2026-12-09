@@ -37,7 +37,7 @@ export function App() {
 
     return (
         <div className={styles.root}>
-            <Header connections={tool} onOpenSettings={() => setSettingsOpen(true)} />
+            <Header connections={tool} onRefresh={connections.refresh} onOpenSettings={() => setSettingsOpen(true)} />
             <main className={styles.content}>
                 {connections.isLoading ? (
                     <Spinner label="Connecting…" />

@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { Badge, Button, Caption1, Subtitle2, Tooltip } from '@fluentui/react-components';
-import { ArrowSwapRegular, GlobeRegular, PlugDisconnectedRegular, SettingsRegular } from '@fluentui/react-icons';
+import { ArrowClockwiseRegular, ArrowSwapRegular, GlobeRegular, PlugDisconnectedRegular, SettingsRegular } from '@fluentui/react-icons';
 import { useHeaderStyles } from '../../../styles';
 import type { ToolConnections } from '../../../types';
 
@@ -7,6 +8,8 @@ import type { ToolConnections } from '../../../types';
 export interface HeaderProps {
     /** The tool's connections, shown as badges under the tool's name. */
     connections: ToolConnections;
+    /** Reads the connections again; the Refresh button is disabled until it settles. */
+    onRefresh: () => Promise<void>;
     /** Opens the settings panel. */
     onOpenSettings: () => void;
 }
@@ -14,11 +17,17 @@ export interface HeaderProps {
 /**
  * The tool's header: its mark and name on a subtle brand gradient, with the connected environments as badges under
  * the name (each with its URL in a tooltip). With one connection it shows that environment; with two it labels them
- * **Source** (primary) and **Target** (secondary); without one it shows **Not connected**. The Settings button in the
- * top-right corner opens the settings panel.
+ * **Source** (primary) and **Target** (secondary); without one it shows **Not connected**. In the top-right corner,
+ * **Refresh** reads the connections again and **Settings** opens the settings panel; both are icon buttons with their
+ * name in a tooltip.
  */
-export function Header({ connections, onOpenSettings }: HeaderProps) {
+export function Header({ connections, onRefresh, onOpenSettings }: HeaderProps) {
     const styles = useHeaderStyles();
+    const [refreshing, setRefreshing] = useState(false);
+    const refresh = () => {
+        setRefreshing(true);
+        void onRefresh().finally(() => setRefreshing(false));
+    };
     const { primary, secondary } = connections;
     return (
         <header className={styles.root}>
@@ -49,9 +58,14 @@ export function Header({ connections, onOpenSettings }: HeaderProps) {
                     )}
                 </div>
             </div>
-            <Tooltip content="Settings" relationship="label" withArrow>
-                <Button className={styles.settings} appearance="subtle" icon={<SettingsRegular />} onClick={onOpenSettings} />
-            </Tooltip>
+            <div className={styles.actions}>
+                <Tooltip content="Refresh" relationship="label" withArrow>
+                    <Button appearance="subtle" icon={<ArrowClockwiseRegular />} disabled={refreshing} onClick={refresh} />
+                </Tooltip>
+                <Tooltip content="Settings" relationship="label" withArrow>
+                    <Button appearance="subtle" icon={<SettingsRegular />} onClick={onOpenSettings} />
+                </Tooltip>
+            </div>
         </header>
     );
 }

@@ -2,7 +2,7 @@ import { makeStyles, shorthands, tokens } from '@fluentui/react-components';
 
 /**
  * Styles for `Header`: the tool name and the connected environments' badges on a subtle brand gradient, with the
- * Settings button on the right.
+ * Refresh and Settings buttons on the right.
  */
 export const useHeaderStyles = makeStyles({
     root: {
@@ -44,8 +44,10 @@ export const useHeaderStyles = makeStyles({
         gap: tokens.spacingHorizontalXS,
         marginTop: tokens.spacingVerticalXS,
     },
-    // The Settings button, in the header's top-right corner.
-    settings: {
+    // The Refresh and Settings buttons, side by side in the header's top-right corner.
+    actions: {
+        display: 'flex',
         alignSelf: 'flex-start',
+        gap: tokens.spacingHorizontalXS,
     },
 });

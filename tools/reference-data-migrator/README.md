@@ -20,10 +20,12 @@ inside PPTB, and is meant to read and write that tool's schema and data files.
   and stays dismissed.
 - **Connections:** the header shows the connected environment as a badge under the tool's name (its URL in a
   tooltip), or **Not connected**. When PPTB opens the tool with two connections, it shows the primary one as
-  **Source** and the secondary one as **Target** (the environment Import data writes to).
-- **Settings:** the Settings button in the header's top-right corner opens a panel on the right, with the
-  settings in tabs. **General** has **Show only solution(s) that contain table(s)** (off by default, with an info button that explains it) sets whether the Tables
-  step in Create schema starts with its solution list filtered. **Save** stores the changes (it's enabled only when a value changed); closing the panel discards unsaved changes.
+  **Source** and the secondary one as **Target** (the environment Import data writes to). The badges follow PPTB's
+  connection changes; **Refresh** (the icon button in the header's top-right corner) reads the connections again.
+- **Settings:** the Settings button next to **Refresh** opens a panel on the right, with the settings in tabs.
+  **General** has **Show only solution(s) that contain table(s)** (off by default, with an info button that explains
+  it), which sets whether the Tables step in Create schema starts with its solution list filtered. **Save** stores the
+  changes (it's enabled only when a value changed); closing the panel discards unsaved changes.
 - **Task pages:** each task opens in place of the start page, with **Back**, the task's commands, the task title and
   the environment it uses.
 - **Create schema:** a wizard over the source environment (the primary connection), with a step indicator:
