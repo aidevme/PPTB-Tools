@@ -32,7 +32,7 @@ never a production environment.
 | Import data: analyze and review against the target | **To do** | | | | Created, updated, missing columns and lookups |
 | Import data: import, the confirmation, and the result | **To do** | | | | See [Import data](#import-data) |
 | Import data: Stop while importing | **To do** | | | | |
-| Settings panel: change, Save, reopen | **To do** | | | | The Tables step starts from the saved setting |
+| Settings panel: change, Save, reopen | **To do** | | | | The Tables step and the Users step start from the saved settings |
 | Light theme | **To do** | | | | See [Themes](#themes) |
 | Dark theme | **To do** | | | | See [Themes](#themes) |
 | Switching theme while the tool is open | **To do** | | | | See [Themes](#themes) |

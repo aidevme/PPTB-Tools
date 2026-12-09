@@ -1,10 +1,10 @@
 import type { ElementType } from 'react';
 import { Checkbox, InfoLabel, type LabelProps } from '@fluentui/react-components';
 import type { GeneralSettings } from '../../../../../config';
-import { useGeneralSettingsTabStyles } from '../../../../../styles';
+import { useSchemeSettingsTabStyles } from '../../../../../styles';
 
-/** Props for {@link GeneralSettingsTab}. */
-export interface GeneralSettingsTabProps {
+/** Props for {@link SchemeSettingsTab}. */
+export interface SchemeSettingsTabProps {
     /** The id of the `Tab` that shows this panel, for `aria-labelledby`. */
     tabId: string;
     /** The values shown, including changes that aren't saved yet. */
@@ -14,14 +14,14 @@ export interface GeneralSettingsTabProps {
 }
 
 /**
- * The **General** tab of the Settings panel. It only shows and edits the values ({@link GeneralSettings}); the panel
+ * The **Scheme** tab of the Settings panel. It only shows and edits the values ({@link GeneralSettings}); the panel
  * keeps the draft and saves it:
  *
  * - **Show only solution(s) that contain table(s)** (off by default): whether the Tables step in Create schema starts
  *   with its solution list filtered to solutions that contain tables.
  */
-export function GeneralSettingsTab({ tabId, values, onChange }: GeneralSettingsTabProps) {
-    const styles = useGeneralSettingsTabStyles();
+export function SchemeSettingsTab({ tabId, values, onChange }: SchemeSettingsTabProps) {
+    const styles = useSchemeSettingsTabStyles();
     return (
         <div role="tabpanel" aria-labelledby={tabId} className={styles.root}>
             <Checkbox

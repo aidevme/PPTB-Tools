@@ -14,6 +14,7 @@ import {
 } from '@fluentui/react-components';
 import { ArrowImportRegular, ArrowLeftRegular, ArrowRightRegular, FolderOpenRegular } from '@fluentui/react-icons';
 import { IMPORT_STEPS, useDataImport, type ImportStep } from '../../hooks';
+import type { UserMode } from '../../core';
 import type { PickedPackage } from '../../services';
 import { useImportDataAppStyles } from '../../styles';
 import type { ToolConnections } from '../../types';
@@ -44,6 +45,8 @@ export interface ImportDataAppProps {
     onBack: () => void;
     /** A data package handed over from Export data; the import then starts at the target. */
     initialPackage?: PickedPackage | null;
+    /** The choice the Users step starts with (the Settings panel's Import tab); **Map every user to me** when not set. */
+    defaultUserMode?: UserMode;
 }
 
 /**
@@ -51,7 +54,7 @@ export interface ImportDataAppProps {
  * analyze the import against the target (read-only) and review every change, then import after a confirmation that
  * names the target and the totals. **Import another file** starts over.
  */
-export function ImportDataApp({ connections, onBack, initialPackage }: ImportDataAppProps) {
+export function ImportDataApp({ connections, onBack, initialPackage, defaultUserMode }: ImportDataAppProps) {
     const [run, setRun] = useState(0);
     return (
         <ImportWizard
@@ -59,6 +62,7 @@ export function ImportDataApp({ connections, onBack, initialPackage }: ImportDat
             connections={connections}
             onBack={onBack}
             initialPackage={run === 0 ? initialPackage : null}
+            defaultUserMode={defaultUserMode}
             onImportAnother={() => setRun((n) => n + 1)}
         />
     );
@@ -68,9 +72,9 @@ interface ImportWizardProps extends ImportDataAppProps {
     onImportAnother: () => void;
 }
 
-function ImportWizard({ connections, onBack, initialPackage, onImportAnother }: ImportWizardProps) {
+function ImportWizard({ connections, onBack, initialPackage, defaultUserMode, onImportAnother }: ImportWizardProps) {
     const styles = useImportDataAppStyles();
-    const importer = useDataImport(initialPackage, connections.secondary ? 'secondary' : 'primary', connections);
+    const importer = useDataImport(initialPackage, connections.secondary ? 'secondary' : 'primary', connections, defaultUserMode);
     const [confirming, setConfirming] = useState(false);
     const { step, pkg, running, needsUsers, analysis, analyzing, result, tables } = importer;
     const environment = (importer.target === 'secondary' ? connections.secondary : connections.primary) ?? null;

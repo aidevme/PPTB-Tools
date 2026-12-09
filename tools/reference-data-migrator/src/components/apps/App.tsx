@@ -73,7 +73,12 @@ export function App() {
                                 }}
                             />
                         ) : task === 'importData' ? (
-                            <ImportDataApp connections={tool} onBack={() => openTask(null)} initialPackage={importPackage} />
+                            <ImportDataApp
+                                connections={tool}
+                                onBack={() => openTask(null)}
+                                initialPackage={importPackage}
+                                defaultUserMode={toolSettings.import.userMode}
+                            />
                         ) : (
                             <StartPage
                                 connections={tool}

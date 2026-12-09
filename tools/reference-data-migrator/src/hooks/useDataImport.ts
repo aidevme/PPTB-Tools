@@ -106,17 +106,19 @@ function connectionKey(connection: TargetConnection | null | undefined): string 
  * @param defaultTarget - The connection selected as the target at first.
  * @param targetConnections - The connections behind the targets, kept current (for example from PPTB's connection
  *   events).
+ * @param defaultUserMode - The user mapping selected at first (the Settings panel's Import tab).
  * @returns The wizard's state and actions.
  */
 export function useDataImport(
     initialPackage?: PickedPackage | null,
     defaultTarget: ImportTarget = 'primary',
     targetConnections: TargetConnections = { primary: null, secondary: null },
+    defaultUserMode: UserMode = 'me',
 ): DataImport {
     const [step, setStep] = useState<ImportStep>('file');
     const [pkg, setPkg] = useState<LoadedPackage | null>(null);
     const [target, setTargetState] = useState<ImportTarget>(defaultTarget);
-    const [userMode, setUserModeState] = useState<UserMode>('me');
+    const [userMode, setUserModeState] = useState<UserMode>(defaultUserMode);
     const [bypass, setBypass] = useState(true);
     const [analysis, setAnalysis] = useState<ImportAnalysis | null>(null);
     const [tables, setTables] = useState<ImportTablePlan[]>([]);

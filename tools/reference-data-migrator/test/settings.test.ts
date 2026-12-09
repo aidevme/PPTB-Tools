@@ -19,17 +19,20 @@ function stubSettings(initial: Record<string, unknown> = {}, options: { failGet?
     return { store, settings };
 }
 
+/** The Import defaults, which these tests don't change. */
+const IMPORT_DEFAULTS = { userMode: 'me' } as const;
+
 afterEach(() => {
     vi.unstubAllGlobals();
 });
 
 describe('tool config', () => {
     it('reads its defaults from the bundled JSON', () => {
-        expect(toolConfig).toEqual({ general: { onlySolutionsWithTables: false } });
+        expect(toolConfig).toEqual({ general: { onlySolutionsWithTables: false }, import: IMPORT_DEFAULTS });
     });
 
     it('merges stored values over the defaults', () => {
-        expect(mergeToolConfig({ general: { onlySolutionsWithTables: true } })).toEqual({ general: { onlySolutionsWithTables: true } });
+        expect(mergeToolConfig({ general: { onlySolutionsWithTables: true }, import: IMPORT_DEFAULTS })).toEqual({ general: { onlySolutionsWithTables: true }, import: IMPORT_DEFAULTS });
     });
 
     it('falls back to the defaults for missing, mistyped and unknown values', () => {
@@ -38,13 +41,23 @@ describe('tool config', () => {
         }
         expect(mergeToolConfig({ general: { onlySolutionsWithTables: true, extra: 1 }, other: true })).toEqual({
             general: { onlySolutionsWithTables: true },
+            import: IMPORT_DEFAULTS,
         });
     });
 
+    it('keeps a valid user mapping and falls back to the default for any other', () => {
+        expect(mergeToolConfig({ import: { userMode: 'keep' } }).import).toEqual({ userMode: 'keep' });
+        for (const userMode of [undefined, null, 'x', 1, true]) {
+            expect(mergeToolConfig({ import: { userMode } }).import).toEqual(IMPORT_DEFAULTS);
+        }
+        expect(mergeToolConfig({ import: 'x' }).import).toEqual(IMPORT_DEFAULTS);
+    });
+
     it('compares settings by value', () => {
-        const on: ToolConfig = { general: { onlySolutionsWithTables: true } };
+        const on: ToolConfig = { general: { onlySolutionsWithTables: true }, import: IMPORT_DEFAULTS };
         expect(toolConfigEquals(mergeToolConfig(on), on)).toBe(true);
         expect(toolConfigEquals(on, toolConfig)).toBe(false);
+        expect(toolConfigEquals({ ...toolConfig, import: { userMode: 'keep' } }, toolConfig)).toBe(false);
     });
 });
 
@@ -62,19 +75,19 @@ describe('loadToolConfig and saveToolConfig', () => {
 
     it('saves the settings under one key and loads them back', async () => {
         const { store } = stubSettings();
-        await saveToolConfig({ general: { onlySolutionsWithTables: true } });
-        expect(store[TOOL_CONFIG_KEY]).toEqual({ general: { onlySolutionsWithTables: true } });
-        expect(await loadToolConfig()).toEqual({ general: { onlySolutionsWithTables: true } });
+        await saveToolConfig({ general: { onlySolutionsWithTables: true }, import: IMPORT_DEFAULTS });
+        expect(store[TOOL_CONFIG_KEY]).toEqual({ general: { onlySolutionsWithTables: true }, import: IMPORT_DEFAULTS });
+        expect(await loadToolConfig()).toEqual({ general: { onlySolutionsWithTables: true }, import: IMPORT_DEFAULTS });
     });
 
     it('carries over the value 1.0.0 stored under its own key', async () => {
         stubSettings({ 'schema.onlySolutionsWithTables': true });
-        expect(await loadToolConfig()).toEqual({ general: { onlySolutionsWithTables: true } });
+        expect(await loadToolConfig()).toEqual({ general: { onlySolutionsWithTables: true }, import: IMPORT_DEFAULTS });
     });
 
     it('prefers the stored settings over the 1.0.0 key', async () => {
-        stubSettings({ [TOOL_CONFIG_KEY]: { general: { onlySolutionsWithTables: false } }, 'schema.onlySolutionsWithTables': true });
-        expect(await loadToolConfig()).toEqual({ general: { onlySolutionsWithTables: false } });
+        stubSettings({ [TOOL_CONFIG_KEY]: { general: { onlySolutionsWithTables: false }, import: IMPORT_DEFAULTS }, 'schema.onlySolutionsWithTables': true });
+        expect(await loadToolConfig()).toEqual({ general: { onlySolutionsWithTables: false }, import: IMPORT_DEFAULTS });
     });
 
     it('loads the defaults when reading fails, and passes a failed save on', async () => {
